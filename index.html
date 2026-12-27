@@ -77,6 +77,7 @@ a:active,button:active,.list>*:active,.list>*:active *{cursor:url(data:image/png
 #vsize{display:block;margin-top:6px;font-size:14px;opacity:.7;pointer-events:auto}
 @media(max-width:800px){#vid{width:64%}}
 @media(pointer:coarse){html{scroll-snap-type:y mandatory}section{scroll-snap-align:start;scroll-snap-stop:always}}
+body.lite h1{mix-blend-mode:normal}
 </style>
 </head>
 <body>
@@ -277,7 +278,7 @@ const cv=$('c'),x=cv.getContext('2d'),TEXT='#%&@$*+=-:;!?/\\<>()[]{}01XO';
 const rch=()=>TEXT[Math.random()*TEXT.length|0];
 let playGeo={cy:400,pr:150},scene=0,W=0,H=0,DPR=1,FS=13,P=[],atlas={},shapes={};
 function glyphs(){atlas={};for(const ch of new Set(TEXT)){const c=document.createElement('canvas');c.width=c.height=Math.ceil(FS*1.6*DPR);const g=c.getContext('2d');
-  g.scale(DPR,DPR);g.font=FS*1.25+"px 'GVCR',monospace";g.fillStyle='#ece9e4';g.textAlign='center';g.textBaseline='middle';g.fillText(ch,FS*.8,FS*.8);atlas[ch]=c}}
+  g.scale(DPR,DPR);g.font=FS*1.25+"px 'GVCR',monospace";g.fillStyle='#ece9e4';g.textAlign='center';g.textBaseline='middle';g.fillText(ch,FS*.8,FS*.8);atlas[ch]=c;const set=atlas;if(window.createImageBitmap)createImageBitmap(c).then(b=>set[ch]=b)}}
 // Formen als Flächen (Höhe ca. 2, Mitte 0), gefüllt mit zufälligem ASCII
 const inGhost=(u,v)=>{const r=.74;if(Math.abs(u)>r)return false;
   if([-.27,.27].some(e=>((u-e)/.17)**2+((v+.2)/.25)**2<1))return false;
@@ -289,7 +290,7 @@ function fill(inside,R){const out=[],cw=FS*.78,lh=FS*1.12;
     if(inside(i*cw/R,j*lh/R))out.push({x:i*cw,y:j*lh,a:0,ch:rch()});
   return out}
 function build(){
-  const mob=W<800,R=mob?Math.min(W*.5,H*.3):Math.min(H*.39,W*.3);FS=mob?10:Math.max(11,Math.min(14,R/24));glyphs();
+  const mob=W<800,R=mob?Math.min(W*.5,H*.3):Math.min(H*.39,W*.3);FS=(mob?10.5:Math.max(11,Math.min(14,R/24)))*[1,1.22,1.5][QL];glyphs();
   const gh=fill(inGhost,R),rec=fill(inRecord,R),box=fill(inBox,R);
   const chordEl=$('chord'),deck=document.querySelector('#play .deck');
   const top=Math.max(chordEl.offsetTop+chordEl.offsetHeight,$('key').offsetTop+$('key').offsetHeight)+10,
@@ -328,7 +329,10 @@ function build(){
   const n=Math.max(gh.length,rec.length,box.length,...scenes.map(q=>q.length));
   while(P.length<n)P.push({x:Math.random()*W,y:Math.random()*H,vx:0,vy:0,a:0,o:0});P.length=n;
 }
-function size(){const h=cv.clientHeight||innerHeight;if(innerWidth===W&&h===H)return;W=innerWidth;H=h;DPR=Math.min(devicePixelRatio||1,2);cv.width=W*DPR;cv.height=H*DPR;build()}
+// Qualitätsstufe 0 (voll), 1 (sparsam), 2 (sehr sparsam): weniger Zeichen, geringere Auflösung
+var QL=matchMedia('(pointer:coarse)').matches||(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4?1:0;
+const dprNow=()=>Math.min(devicePixelRatio||1,[1.5,1.25,1][QL]);
+function size(){const h=cv.clientHeight||innerHeight;if(innerWidth===W&&h===H)return;W=innerWidth;H=h;DPR=dprNow();cv.width=W*DPR;cv.height=H*DPR;build()}
 addEventListener('resize',size);size();document.fonts&&document.fonts.load("20px GVCR").then(build);
 // wo die Form in jedem Bereich sitzt
 function place(){const mob=W<800;return{start:[mob?.5:.68,mob?.52:.36,mob?.88:.72],musik:[mob?.5:.25,mob?.19:.33,mob?.34:.62],play:[.5,playGeo.cy/H,1],tools:[mob?.5:.74,mob?.29:.5,mob?.62:1]}[view]}
@@ -457,7 +461,7 @@ addEventListener('scroll',spy,{passive:true});
 let ac,master,wet,cutoff=2200;
 function audio(){
   if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();
-    const comp=ac.createDynamicsCompressor(),conv=ac.createConvolver(),n=ac.sampleRate*3,ir=ac.createBuffer(2,n,ac.sampleRate);
+    const comp=ac.createDynamicsCompressor(),conv=ac.createConvolver(),n=ac.sampleRate*(matchMedia('(pointer:coarse)').matches?1.6:3),ir=ac.createBuffer(2,n,ac.sampleRate);
     for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3)}
     conv.buffer=ir;master=ac.createGain();master.gain.value=.6;wet=ac.createGain();wet.gain.value=.3;
     master.connect(comp);master.connect(conv);conv.connect(wet);wet.connect(comp);comp.connect(ac.destination)}
@@ -582,7 +586,8 @@ if(!still&&!matchMedia('(pointer:coarse)').matches){
 {const cv=$('fx'),g=cv.getContext('2d'),bits=[];let run=0;
   const ART=['..#####..','.#######.','#########','#..###..#','#..###..#','#########','#########','#########'],LEGS=['##.###.##','.###.###.'];
   const ghost=(x,y,px,vx,vy,delay)=>bits.push({ghost:true,x,y,px,vx,vy,age:-delay,ph:Math.random()*6,gone:Array.from({length:81},Math.random)});
-  const burst=(x,y)=>{if(still)return;const d=Math.min(devicePixelRatio||1,2);if(cv.width!==Math.round(innerWidth*d)){cv.width=Math.round(innerWidth*d)}if(cv.height!==Math.round(innerHeight*d))cv.height=Math.round(innerHeight*d);
+  cv.style.display='none';
+  const burst=(x,y)=>{if(still)return;cv.style.display='';const d=Math.min(devicePixelRatio||1,1.5);if(cv.width!==Math.round(innerWidth*d)){cv.width=Math.round(innerWidth*d)}if(cv.height!==Math.round(innerHeight*d))cv.height=Math.round(innerHeight*d);
     const up=y<130?1:-1;ghost(x,y,5,0,up*1.5,0);ghost(x-24,y+4,2,-1.5,up*.9,3);ghost(x+24,y+4,2,1.5,up*1.1,6);
     for(let i=0;i<22;i++){const a=i/22*6.283,v=3+Math.random()*4;bits.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,age:0,px:Math.random()<.3?8:4})}
     if(!run)run=requestAnimationFrame(draw)};
@@ -594,7 +599,7 @@ if(!still&&!matchMedia('(pointer:coarse)').matches){
       b.vx*=.95;const p=b.px,fade=Math.max(0,(b.age-32)/28),jit=b.age<6?(Math.random()-.5)*p*2:0,
         ox=Math.round(b.x+Math.sin(b.age*.18+b.ph)*p*1.4-4.5*p),oy=Math.round(b.y-4.5*p),rows=[...ART,LEGS[b.age>>3&1]];
       rows.forEach((row,r)=>{for(let c=0;c<9;c++)if(row[c]==='#'&&b.gone[r*9+c]>=fade)g.fillRect(ox+c*p+(r%3===0?jit:0),oy+r*p-fade*p*(b.gone[r*9+c]*4),p,p)})}
-    run=bits.length?requestAnimationFrame(draw):0};
+    run=bits.length?requestAnimationFrame(draw):0;if(!run)cv.style.display='none'};
   let lastRoot=-1;const chirp=()=>{if(!fxOk())return;audio();const t=ac.currentTime,o=ac.createOscillator(),v=ac.createGain();o.type='square';
     // zufällige Tonhöhe aus der aktuellen Tonart, Figur mal aufwärts, mal abwärts
     const sc=MODES[gen.key.mode];let k;do{k=Math.random()*10|0}while(k===lastRoot);lastRoot=k;
@@ -604,7 +609,11 @@ if(!still&&!matchMedia('(pointer:coarse)').matches){
   addEventListener('click',e=>{const el=e.target.closest('a,button,.list>*');if(!el)return;
     const r=el.getBoundingClientRect(),key=!e.clientX&&!e.clientY;hit(el,key?r.left+r.width/2:e.clientX,key?r.top+r.height/2:e.clientY)})}
 const t0=performance.now();let shown=-1;
-function frame(ms){requestAnimationFrame(frame);step(ms/1000);const s=(ms-t0)/1000|0;if(s!==shown){shown=s;$('tc').textContent=String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}}
+let due=0,prevF=0;const dts=[];
+function watch(ms){const dt=ms-prevF;prevF=ms;if(QL>1||ms-t0<1500||dt>250||document.hidden)return;dts.push(dt);
+  if(dts.length<60)return;dts.sort((a,b)=>a-b);const med=dts[30];dts.length=0;
+  if(med>23){QL++;DPR=dprNow();cv.width=W*DPR;cv.height=H*DPR;build();document.body.classList.toggle('lite',QL>1)}}
+function frame(ms){requestAnimationFrame(frame);if(ms<due-4)return;due=Math.max(due+1000/60,ms);watch(ms);step(ms/1000);const s=(ms-t0)/1000|0;if(s!==shown){shown=s;$('tc').textContent=String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}}
 spy();document.querySelectorAll('#start .r').forEach(decode);requestAnimationFrame(frame);
 </script>
 </body>
