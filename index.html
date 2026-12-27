@@ -261,7 +261,11 @@ const VIEWS=['start','musik','play','tools'];
   const box=(id,title,src,cls)=>{$(id).innerHTML=preview?`<div class="embed ${cls} ph">▶ ${title}<small>plays on the live site</small></div>`
     :`<iframe class="embed ${cls}" title="${title}" src="${src}" allow="encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" loading="lazy"></iframe>`};
   box('spot','Spotify Player','https://open.spotify.com/embed/artist/5SjJtnqcr2h1sGocLdOObR','sp');
-  box('vid','Ambient Video','https://www.youtube-nocookie.com/embed/fq28PksHXZc','yt')}
+  box('vid','Ambient Video','https://www.youtube-nocookie.com/embed/fq28PksHXZc?enablejsapi=1','yt')
+  // YouTube bitten, seinen Zustand (spielt / pausiert) zu melden
+  const f=$('vid').querySelector('iframe');
+  if(f)f.addEventListener('load',()=>{const say=m=>f.contentWindow.postMessage(JSON.stringify({...m,id:'yt',channel:'widget'}),'*');
+    [0,600,2000].forEach(t=>setTimeout(()=>{say({event:'listening'});say({event:'command',func:'addEventListener',args:['onStateChange']})},t))})}
 // Überschriften bauen sich aus Zeichensalat auf
 const EN={Ionisch:'Ionian',Lydisch:'Lydian',Mixolydisch:'Mixolydian',Dorisch:'Dorian',Aeolisch:'Aeolian',Phrygisch:'Phrygian'};
 const NOISE='#%&/\\<>*+=?!01';
@@ -429,7 +433,15 @@ let lastNote=-1;
 function paintSfx(){const on=sfx&&!media;$('sfx').textContent=!on?'sfx off':ac&&ac.state==='running'?'sfx on':'click for sfx';$('sfx').setAttribute('aria-pressed',on)}
 $('sfx').onclick=()=>{const on=sfx&&!media;sfx=!on;media=false;paintSfx();if(sfx)audio().resume().then(paintSfx)};
 ['pointerdown','keydown'].forEach(n=>addEventListener(n,e=>{if(ac&&ac.state==='running')return;if(e.target!==$('sfx'))audio().resume().then(paintSfx)}));
-addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement&&document.activeElement.tagName==='IFRAME'){media=true;paintSfx()}},0));
+// SFX aus, solange ein Player spielt; bei Pause oder Ende wieder an
+const playing={};
+function setPlaying(k,v){if(!!playing[k]===v)return;playing[k]=v;media=Object.values(playing).some(Boolean);paintSfx()}
+addEventListener('message',e=>{let host,d=e.data;
+  try{host=new URL(e.origin).hostname;if(typeof d==='string')d=JSON.parse(d)}catch{return}
+  if(!d)return;
+  if(/(^|\.)youtube(-nocookie)?\.com$/.test(host)){const st=d.event==='onStateChange'?d.info:d.info&&d.info.playerState;
+    if(typeof st==='number')setPlaying('yt',st===1||st===3)}
+  else if(host==='open.spotify.com'&&d.type==='playback_update'&&d.payload)setPlaying('sp',!d.payload.isPaused)});
 // Ton aus der aktuellen Tonleiter, step zählt Stufen aufwärts
 function blip(step,vol=.03,delay=0){if(!ac)return;const sc=MODES[gen.key.mode],m=60+gen.key.tonic+sc[step%7]+12*(step/7|0),
   t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=hz(m);
