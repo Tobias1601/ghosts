@@ -70,6 +70,8 @@ body{user-select:none;-webkit-user-select:none}
 a,button,.list>*,.list>* *{cursor:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACEAAAAhCAYAAABX5MJvAAAAn0lEQVR4Xu2XOwqAQBBDXRFE76Cl9z+Ppd5BsdJqYHYxsLN+mCKv1ZGYZFYMFaBr+xNdK2U/tnA3W5c+8E1ciIjsQRGsy1z84sM43c7qaFw44UJE+CICBIrGhRMuRERxPNkCKzoaF064ENFYm5wTGdoCNOvCCYoQ6IQAtyNnCxDWWcbBYqawE+xECjysNPrTnHMQWe9nMQX43/EnjEO4AIu3Jc0v/zxxAAAAAElFTkSuQmCC) 16 4,pointer!important}
 body.wig a,body.wig button,body.wig .list>*,body.wig .list>* *{cursor:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACEAAAAhCAYAAABX5MJvAAAAnklEQVR4Xu2XPQqAMBSDrQiid9DR+5/HUe+gOOlUaEuD/VHIkG+VV9LkPduaBjD0442+lXJeh4nVtqULfgmFCM8eFMG+rcUbn+YlWutGQ+EEhQjzRwQIFA2FExQivDhqpiAXNxoKJyhEdLmdnBIZmgJUS+GERFjkhAVOR8oUIHJrFYcaM0Q9oZ4Iqbroukd2yg9KF903kp6Bf6BnYIwHbOkpymTqyPQAAAAASUVORK5CYII=) 16 4,pointer!important}
 a:active,button:active,.list>*:active,.list>*:active *{cursor:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACEAAAAhCAYAAABX5MJvAAAAn0lEQVR4XmNkwAHevHzyH5ccuUBEXIYRm14mcg2kJhgUjkAJHlxRICunRrbHHz+6hVUvctQMipAYFI5gpEUU4AK4omZQhMSgcARKdFCSC0gFyFEzKEJiUDiChdSUTEyU4coFuPQOipAYdQQMjIYEDODMHcTkAlyAVL2j0TGaMNHBaJoYTRPogKKGLnKVTUwBNdrQJQSI6gbSAox2A7EBAK6FLSsDoHdgAAAAAElFTkSuQmCC) 16 4,pointer!important}
+#inv{opacity:.8}#inv button{padding:0 6px}
+@media(max-width:800px){.deckhead{font-size:13px}.deckhead>span:first-child{display:none}}
 </style>
 </head>
 <body>
@@ -101,7 +103,7 @@ a:active,button:active,.list>*:active,.list>*:active *{cursor:url(data:image/png
 <section id="play">
   <div id="chord">PLAY</div><div id="key">on your keyboard</div>
   <div class="deck">
-    <div class="deckhead"><span>Melody Q–O · Chords A–L</span><button id="go">▶ Auto</button></div>
+    <div class="deckhead"><span>Melody Q–O · Chords A–L</span><span id="inv"><button id="invd" aria-label="Inversion down">Y ◂</button> Inversion <button id="invu" aria-label="Inversion up">▸ X</button></span><button id="go">▶ Auto</button></div>
     <div id="pads" class="keys"></div>
     <div id="cpads" class="keys"></div>
   </div>
@@ -475,8 +477,8 @@ const tone=(m,flat)=>noteName(m,flat)+(Math.floor(m/12)-2);
 let cdots=[],dotTimer=0,inv=false,lastKey='';
 function dropDots(){cdots.forEach(dissolve);cdots=[]}
 function leavePlay(){if(auto){auto=false;$('go').textContent='▶ Auto'}clearTimeout(timer);clearTimeout(dotTimer);if(sounding.length)chordUntil=performance.now()+6500;release(6);dropDots()}
-function play(c){
-  audio();chordNow=c;voicing=voice(c,voicing);release(1.4);
+function play(c,keep){
+  audio();chordNow=c;voicing=keep||voice(c,voicing);release(1.4);
   sounding.push(synth(voicing.bass,{vol:.09,att:.05,det:[-6,6],sub:true,fade:60}));
   voicing.upper.forEach((m,i)=>sounding.push(synth(m,{vol:.035,att:.12,pan:-.6+i*.4,fade:60})));
   const R=shapes.R;dropDots();chordUntil=performance.now()+62000;
@@ -492,10 +494,22 @@ function play(c){
 let bag=[];
 function nextScene(){const n=shapes.scenes.length;if(!bag.length){bag=[...Array(n).keys()];for(let i=n-1;i>0;i--){const j=Math.random()*(i+1)|0;[bag[i],bag[j]]=[bag[j],bag[i]]}}
   let k=bag.pop();if(k===scene){bag.unshift(k);k=bag.pop()}return k}
+// Umkehrung: eine Note wandert um eine Oktave, die anderen bleiben liegen
+function invert(dir){if(!chordNow||!voicing)return;
+  const u=[...voicing.upper].sort((a,b)=>a-b),from=dir>0?u[0]:u[u.length-1];let to=from+12*dir;while(u.includes(to))to+=12*dir;
+  if(to>86||to<43)return;
+  const i=voicing.upper.indexOf(from),upper=voicing.upper.slice();upper[i]=to;voicing={...voicing,upper};
+  const d=cdots[i+1],flat=chordNow.flat;
+  if(sounding.length>i+1&&d){audio();sounding[i+1](.3);sounding[i+1]=synth(to,{vol:.035,att:.05,pan:-.6+i*.4,fade:60});
+    const[px,py]=at(to);d.ax=px;d.ay=py;d.name=tone(to,flat)}
+  else play(chordNow,voicing);
+  $('chord').textContent=label(chordNow,voicing);pulse=.6}
 function chordKey(i){const c=opts[i];gen.take(c);play(c);opts=gen.options();paintPads();cpads.forEach((b,n)=>b.classList.toggle('on',n===i))}
 function surprise(){const c=gen.next();play(c);opts=gen.options();paintPads()}
 $('go').onclick=()=>{auto=!auto;$('go').textContent=auto?'■ Stop':'▶ Auto';if(auto)surprise();else{clearTimeout(timer);release(1.5);dropDots();chordUntil=performance.now()+1600}};
 paintPads();build();
+$('invd').onclick=()=>invert(-1);$('invu').onclick=()=>invert(1);
+if(!(navigator.language||'').startsWith('de'))$('invd').textContent='Z ◂';
 function scaleNow(){
   const c=chordNow;
   const pcs=!c?MODES[gen.key.mode].map(i=>mod(gen.key.tonic+i)):c.dia?MODES[c.key.mode].map(i=>mod(c.key.tonic+i)):[...new Set([0,...Q[c.q].v].map(i=>mod(c.root+i)))];
@@ -507,6 +521,8 @@ function off(i){const h=held.get(i);if(!h)return;h(.4);const d=dots.get(i);if(d)
 const pads=MCODES.map((code,i)=>pad('pads',code==='KeyY'?((navigator.language||'').startsWith('de')?'Z':'Y'):code[3],()=>on(i),()=>off(i)));
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;
   const c=CCODES.indexOf(e.code),m=MCODES.indexOf(e.code);
+  // physische Tasten unten links: auf deutschem Layout Y und X
+  if(view==='play'&&(e.code==='KeyZ'||e.code==='KeyX')){e.preventDefault();invert(e.code==='KeyX'?1:-1);return}
   if(c<0&&m<0&&!(e.code==='Space'&&view==='play'&&e.target.tagName!=='BUTTON'))return;
   e.preventDefault();if(e.repeat)return;
   if(view!=='play'){$('play').scrollIntoView({behavior:'instant'});spy()}
@@ -548,7 +564,7 @@ addEventListener('blur',()=>[...held.keys()].forEach(off));
     const sc=MODES[gen.key.mode];let k;do{k=Math.random()*10|0}while(k===lastRoot);lastRoot=k;
     const root=67+mod(gen.key.tonic-7)+sc[k%7]+12*(k/7|0),fig=[[0,7,12,19],[19,12,7,0],[0,12,7,19],[0,5,12,17]][Math.random()*4|0];
     fig.forEach((n,i)=>o.frequency.setValueAtTime(window.lastChirp=hz(root+n),t+i*.04));v.gain.setValueAtTime(.04,t);v.gain.exponentialRampToValueAtTime(.001,t+.24);o.connect(v);v.connect(master);o.start(t);o.stop(t+.26)};
-  const hit=(el,x,y)=>{if(!el||el.closest('.keys'))return;burst(x,y);chirp()};
+  const hit=(el,x,y)=>{if(!el||el.closest('.keys,#inv'))return;burst(x,y);chirp()};
   addEventListener('click',e=>{const el=e.target.closest('a,button,.list>*');if(!el)return;
     const r=el.getBoundingClientRect(),key=!e.clientX&&!e.clientY;hit(el,key?r.left+r.width/2:e.clientX,key?r.top+r.height/2:e.clientY)})}
 const t0=performance.now();let shown=-1;
