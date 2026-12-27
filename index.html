@@ -72,6 +72,11 @@ body.wig a,body.wig button,body.wig .list>*,body.wig .list>* *{cursor:url(data:i
 a:active,button:active,.list>*:active,.list>*:active *{cursor:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACEAAAAhCAYAAABX5MJvAAAAn0lEQVR4XmNkwAHevHzyH5ccuUBEXIYRm14mcg2kJhgUjkAJHlxRICunRrbHHz+6hVUvctQMipAYFI5gpEUU4AK4omZQhMSgcARKdFCSC0gFyFEzKEJiUDiChdSUTEyU4coFuPQOipAYdQQMjIYEDODMHcTkAlyAVL2j0TGaMNHBaJoYTRPogKKGLnKVTUwBNdrQJQSI6gbSAox2A7EBAK6FLSsDoHdgAAAAAElFTkSuQmCC) 16 4,pointer!important}
 #inv{opacity:.8}#inv button{padding:0 6px}
 @media(max-width:800px){.deckhead{font-size:13px}.deckhead>span:first-child{display:none}}
+#vid{width:min(300px,100%)}
+#vid.big{width:100%}
+#vsize{display:block;margin-top:6px;font-size:14px;opacity:.7;pointer-events:auto}
+@media(max-width:800px){#vid{width:64%}}
+@media(pointer:coarse){html{scroll-snap-type:y mandatory}section{scroll-snap-align:start;scroll-snap-stop:always}}
 </style>
 </head>
 <body>
@@ -529,19 +534,38 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;
   if(c>=0)chordKey(c);else if(m>=0)on(m);else surprise()});
 addEventListener('keyup',e=>{const c=CCODES.indexOf(e.code),m=MCODES.indexOf(e.code);if(c>=0)cpads[c].classList.remove('on');if(m>=0)off(m)});
 addEventListener('blur',()=>[...held.keys()].forEach(off));
-// ---------- sanftes Einrasten ----------
-{let idle=0,anim=0,touching=false;
+// ---------- Scrollen: ein Bereich nach dem anderen ----------
+// Am Rand eines Bereichs ist Schluss; erst eine neue Geste führt weiter. Bleibt man dazwischen stehen, zieht die Seite hin.
+if(!still&&!matchMedia('(pointer:coarse)').matches){
+  const secs=[...document.querySelectorAll('section')];
+  let anim=0,idle=0,last=0,prev=0,held=false,done=0,dir=1,lastY=scrollY;
+  const top=el=>el.offsetTop,end=el=>el.offsetTop+Math.max(0,el.offsetHeight-innerHeight),jump=y=>scrollTo({top:y,behavior:'instant'});
   const stop=()=>{cancelAnimationFrame(anim);anim=0;clearTimeout(idle)};
-  const snap=()=>{if(touching||still)return;let best=null;for(const el of document.querySelectorAll('section')){const d=el.getBoundingClientRect().top;if(best===null||Math.abs(d)<Math.abs(best))best=d}
-    if(best===null||Math.abs(best)<2||Math.abs(best)>innerHeight*.3)return;
-    const from=scrollY,dur=700+Math.abs(best)*2,start=performance.now();
-    const go=now=>{const p=Math.min(1,(now-start)/dur),e=.5-Math.cos(p*Math.PI)/2;scrollTo({top:from+best*e,behavior:'instant'});anim=p<1?requestAnimationFrame(go):0};
-    anim=requestAnimationFrame(go)};
-  const wait=()=>{clearTimeout(idle);idle=setTimeout(snap,260)};
-  addEventListener('scroll',()=>{if(!anim)wait()},{passive:true});
-  for(const ev of ['wheel','keydown','pointerdown'])addEventListener(ev,()=>{stop();if(ev==='wheel')wait()},{passive:true});
-  addEventListener('touchstart',()=>{touching=true;stop()},{passive:true});
-  for(const ev of ['touchend','touchcancel'])addEventListener(ev,()=>{touching=false;wait()},{passive:true})}
+  const glide=to=>{stop();const from=scrollY,dist=to-from,dur=Math.min(1100,650+Math.abs(dist)*.5),start=performance.now();
+    const go=now=>{const p=Math.min(1,(now-start)/dur),e=p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;jump(from+dist*e);
+      if(p<1)anim=requestAnimationFrame(go);else{anim=0;done=performance.now()}};anim=requestAnimationFrame(go)};
+  const index=()=>{let i=0;secs.forEach((el,n)=>{if(top(el)<=scrollY+2)i=n});return i};
+  addEventListener('wheel',e=>{if(e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;e.preventDefault();
+    const now=performance.now(),d=e.deltaY*(e.deltaMode===1?32:e.deltaMode===2?innerHeight:1),mag=Math.abs(d);
+    // neue Geste: kurze Pause, oder nach dem Gleiten ein deutlich neuer Schwung
+    const fresh=now-last>180||(!anim&&now-done>350&&mag>40&&mag>prev*1.8);last=now;prev=mag;
+    if(fresh)held=false;if(anim||held||!d)return;clearTimeout(idle);
+    const i=index(),el=secs[i],y=scrollY,next=secs[i+1];
+    // mitten zwischen zwei Bereichen
+    if(next&&y>end(el)+2){held=true;glide(d>0?top(next):end(el));return}
+    if(d>0){if(y<end(el)-2){jump(Math.min(end(el),y+d));if(y+d>=end(el))held=true}else if(next){held=true;glide(top(next))}}
+    else{if(y>top(el)+2){jump(Math.max(top(el),y+d));if(y+d<=top(el))held=true}else if(i){held=true;glide(end(secs[i-1]))}}
+  },{passive:false});
+  const settle=()=>{if(anim)return;const y=scrollY,i=index(),el=secs[i],next=secs[i+1];
+    if(!next||y<=end(el)+2)return;const a=end(el),b=top(next),p=(y-a)/(b-a);
+    glide(dir>0?(p>.12?b:a):(p<.88?a:b))};
+  addEventListener('scroll',()=>{if(anim)return;if(scrollY!==lastY)dir=scrollY>lastY?1:-1;lastY=scrollY;clearTimeout(idle);idle=setTimeout(settle,180)},{passive:true});
+  for(const ev of ['pointerdown','keydown'])addEventListener(ev,stop,{passive:true});
+  addEventListener('pointerup',()=>{clearTimeout(idle);idle=setTimeout(settle,180)},{passive:true});
+}
+// ---------- Video klein, bei Bedarf groß ----------
+{const b=document.createElement('button');b.id='vsize';b.textContent='⤢ bigger';
+  b.onclick=()=>{const big=$('vid').classList.toggle('big');b.textContent=big?'⤡ smaller':'⤢ bigger'};$('vid').appendChild(b)}
 // ---------- Klick-Geister ----------
 {const cv=$('fx'),g=cv.getContext('2d'),bits=[];let run=0;
   const ART=['..#####..','.#######.','#########','#..###..#','#..###..#','#########','#########','#########'],LEGS=['##.###.##','.###.###.'];
