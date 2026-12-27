@@ -361,10 +361,10 @@ function boom(bx,by){waves.push({x:bx,y:by,r:6,life:1,ch:Array.from({length:24},
     st=Math.max(0,Math.min(20,Math.round(bx/W*6+up*14))),
     f=window.last808=hz(29+mod(gen.key.tonic-5)+sc[st%7]+12*(st/7|0)),o=ac.createOscillator(),dr=ac.createGain(),sh=ac.createWaveShaper(),lp=ac.createBiquadFilter(),g=ac.createGain();
   o.frequency.setValueAtTime(f*3.2,t);o.frequency.exponentialRampToValueAtTime(f,t+.07);o.frequency.exponentialRampToValueAtTime(f*.93,t+1.2);
-  sh.curve=Float32Array.from({length:1024},(_,i)=>Math.tanh((i/511.5-1)*6));sh.oversample='2x';dr.gain.value=1.1;lp.type='lowpass';lp.frequency.value=1600;
-  g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.3,t+.008);g.gain.exponentialRampToValueAtTime(.001,t+1.2);
+  sh.curve=Float32Array.from({length:1024},(_,i)=>Math.tanh((i/511.5-1)*6));sh.oversample=matchMedia('(pointer:coarse)').matches?'none':'2x';dr.gain.value=1.1;lp.type='lowpass';lp.frequency.value=1600;
+  g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.2,t+.008);g.gain.exponentialRampToValueAtTime(.001,t+1.2);
   o.connect(dr);dr.connect(sh);sh.connect(lp);lp.connect(g);g.connect(master);o.start(t);o.stop(t+1.25)}
-addEventListener('pointerdown',e=>{tap=null;if(e.button>0||e.target.closest('a,button,iframe,.list,header,footer'))return;
+addEventListener('pointerdown',e=>{tap=null;if(e.button>0||e.composedPath().some(n=>n.matches&&n.matches('a,button,iframe,.list,.deck,header,footer')))return;
   if(e.pointerType==='touch'){tap={x:e.clientX,y:e.clientY,t:e.timeStamp};return}
   boom(e.clientX,e.clientY)});
 addEventListener('pointerup',e=>{if(tap&&e.pointerType==='touch'&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<10&&e.timeStamp-tap.t<600)boom(tap.x,tap.y);tap=null});
@@ -399,10 +399,10 @@ function step(t){
       if(!still&&view==='start'&&q.y>R*.45){const w=(q.y/R-.45);tx+=Math.sin(t*3+q.y*.05)*w*9;ty+=Math.sin(t*4+q.x*.045)*w*14}
       if(!still&&Math.random()<(q.noise?.09:.004))q.ch=rch();p.ch=q.ch}else{tx=p.x;ty=p.y;ta=p.a;to=0}
     const k=q&&q.m?.12:.022,damp=q&&q.m?.68:.86;p.vx=(p.vx+(tx-p.x)*k)*damp;p.vy=(p.vy+(ty-p.y)*k)*damp;
-    for(const b of all){const dx=p.x-b.x,dy=p.y-b.y,r=b.r*Math.min(1,b.life*2.5),d2=dx*dx+dy*dy;
+    for(const b of all){const dx=p.x-b.x,dy=p.y-b.y,r=(b.orbit&&!b.gone?b.r*2.3+10:b.r)*Math.min(1,b.life*2.5),d2=dx*dx+dy*dy;
       if(d2<r*r){const d=Math.sqrt(d2)||1,nx=dx/d,ny=dy/d,push=r-d;if(b.eye)touched++;p.x+=nx*push*.6;p.y+=ny*push*.6;p.vx+=nx*push*.12+b.vx*.08;p.vy+=ny*push*.12+b.vy*.08}}
     for(const w of waves){const dx=p.x-w.x,dy=p.y-w.y,d=Math.hypot(dx,dy)||1,k=1-Math.abs(d-w.r)/30;
-      if(k>0){const f=k*w.life*2.8;p.vx+=dx/d*f;p.vy+=dy/d*f}}
+      if(k>0){const f=k*w.life*1.6;p.vx+=dx/d*f;p.vy+=dy/d*f}}
     p.x+=p.vx;p.y+=p.vy;
     let da=ta-p.a;da=Math.atan2(Math.sin(da),Math.cos(da));const sp=Math.hypot(p.vx,p.vy);p.a+=da*.12+(sp>2?sp*.008*(i%2?1:-1):0);
     p.o+=(to-p.o)*.08;if(p.o<.03)continue;
@@ -476,7 +476,7 @@ function synth(midi,{vol=.05,att=.01,det=[-11,0,11],pan=0,sub=false,delay=0,fade
   lp.type='lowpass';lp.Q.value=4;lp.frequency.setValueAtTime(cutoff*1.8,t);lp.frequency.setTargetAtTime(cutoff*.6,t,1.2);
   g.gain.setValueAtTime(0,a.currentTime);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+att);
   if(p.pan)p.pan.value=pan;
-  const os=det.map(d=>{const o=a.createOscillator();o.type='sawtooth';o.frequency.value=hz(midi);o.detune.value=d;o.connect(lp);return o});
+  const os=(matchMedia('(pointer:coarse)').matches&&det.length>2?[det[0],det[det.length-1]]:det).map(d=>{const o=a.createOscillator();o.type='sawtooth';o.frequency.value=hz(midi);o.detune.value=d;o.connect(lp);return o});
   if(sub){const o=a.createOscillator();o.frequency.value=hz(midi);const sg=a.createGain();sg.gain.value=2.2;o.connect(sg);sg.connect(lp);os.push(o)}
   os.forEach(o=>o.start(t));if(fade){g.gain.setTargetAtTime(0,t+fade,4);os.forEach(o=>o.stop(t+fade+18))}lp.connect(g);g.connect(p);p.connect(master);
   return rel=>{const n=a.currentTime;if(g.gain.cancelAndHoldAtTime)g.gain.cancelAndHoldAtTime(n);else{g.gain.cancelScheduledValues(n);g.gain.setValueAtTime(g.gain.value,n)}g.gain.linearRampToValueAtTime(0,n+rel);os.forEach(o=>o.stop(n+rel+.1))};
