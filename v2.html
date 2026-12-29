@@ -104,8 +104,8 @@ body.lite h1{mix-blend-mode:normal}
 #musik,#play,#tools,#ghostmail{padding-top:74px!important}
 header{mix-blend-mode:difference}
 header b{white-space:nowrap}
-/* 02 Play ist invertiert: eine weiße Ebene im Differenzmodus dreht alles darunter um */
-#play::after{content:'';position:absolute;inset:0;background:#fff;mix-blend-mode:difference;pointer-events:none;z-index:3}
+#pads button{background:var(--fg);color:var(--bg);border-color:#09070a66;opacity:1}
+#pads button.on{background:var(--bg);color:var(--fg);box-shadow:inset 0 0 0 2px var(--fg)}
 #wipe{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:4;mix-blend-mode:difference}
 #start{display:flex;flex-direction:column;justify-content:space-between}
 #title{margin:0;font-size:23vw;white-space:nowrap;line-height:.8;align-self:flex-start;width:max-content}
@@ -165,17 +165,21 @@ header b{white-space:nowrap}
  .shelf{grid-template-columns:repeat(5,minmax(0,1fr))}.tape .lab{font-size:12px}.tape s{max-width:24px}
  #title{font-size:36vh!important}.col.mailcol{gap:10px}.mailcol #email{padding:10px}
  #chord{font-size:44px!important}#cpads button{height:40px}#pads button{height:28px}}
+#ghostmail h2{font-size:min(9vw,15vh,128px)!important;white-space:nowrap}
+@media(max-width:800px){#ghostmail h2{font-size:12.5vw!important}#mailgo{font-size:15px}.mailcol #mailgo{padding:0 10px;font-size:15px}}
+@media(max-height:520px){#ghostmail h2{font-size:40px!important}}
+@media(max-width:520px){#start .foot{grid-template-columns:1fr;row-gap:8px}#start .foot p:last-child{text-align:left}}
 </style>
 </head>
 <body>
 <canvas id="c" aria-hidden="true"></canvas><canvas id="fx" aria-hidden="true"></canvas>
 <canvas id="wipe" aria-hidden="true"></canvas>
 <div id="bar"></div>
-<header><a href="#start" aria-label="Start"><b>GHOSTS</b></a><nav><a href="#musik"><i>01</i>Music</a><a href="#play"><i>02</i>Play</a><a href="#tools"><i>03</i>Tools</a><a href="#ghostmail"><i>04</i>Mail</a><button id="sfx" aria-pressed="true">click for sfx</button></nav></header>
+<header><a href="#start" aria-label="Start"><b>GHOSTS</b></a><nav><a href="#musik"><i>01</i>Music</a><a href="#play"><i>02</i>Play</a><a href="#tools"><i>03</i>Tools</a><a href="#ghostmail"><i>04</i>News</a><button id="sfx" aria-pressed="true">click for sfx</button></nav></header>
 
 <section id="start">
   <h1 class="r" id="title">GHOSTS</h1>
-  <div class="foot"><p>Music, toys and ghosts</p><p class="mid">&gt; rec ● scroll ↓</p><p><a id="mailjump" href="#ghostmail">Ghost mail →</a></p></div>
+  <div class="foot"><p>Music, toys and ghosts</p><p class="mid">&gt; rec ● scroll ↓</p><p><a id="mailjump" href="#ghostmail">Join the newsletter →</a></p></div>
 </section>
 
 <section id="musik">
@@ -216,10 +220,10 @@ header b{white-space:nowrap}
 
 <section id="ghostmail">
   <div class="col mailcol">
-    <h2 class="r">MAIL</h2>
+    <h2 class="r">NEWSLETTER</h2>
     <form id="mail" novalidate>
       <label for="email"><b>Ghost mail</b><span id="mailmsg">new tracks and tools</span></label>
-      <div><i>&gt;</i><input id="email" type="email" autocomplete="email" placeholder="your email" spellcheck="false"><button id="mailgo" type="button">Join →</button></div>
+      <div><i>&gt;</i><input id="email" type="email" autocomplete="email" placeholder="your email" spellcheck="false"><button id="mailgo" type="button">Subscribe →</button></div>
     </form>
     <button id="legalgo" type="button">Imprint · Privacy</button>
   </div>
@@ -388,10 +392,18 @@ function fill(inside,R){const out=[],cw=FS*.78,lh=FS*1.12;
     if(inside(i*cw/R,j*lh/R))out.push({x:i*cw,y:j*lh,a:0,ch:rch()});
   return out}
 let dens=1,densKey='';
+let ghostR=100;
+function ghostRow(){
+  const top=$('title').offsetHeight+74,free=Math.max(150,H-top-64),r=Math.max(70,Math.min(free*.9/1.9,W*.36)),n=Math.max(1,Math.floor(W/(r*1.48*1.12)));
+  const area=n*2.4*r*r/(FS*.78*FS*1.12),k=Math.max(1,Math.sqrt(area/([3200,2200,1400][QL]*.95))),cw=FS*.78*k,lh=FS*1.12*k,out=[];
+  for(let g=0;g<n;g++){const cx=(g+.5)*W/n-W/2;
+    for(let j=Math.ceil(-1.05*r/lh);j*lh<=1.05*r;j++)for(let i=Math.ceil(-r/cw);i*cw<=r;i++)
+      if(inGhost(i*cw/r,j*lh/r))ghostR=r,out.push({x:cx+i*cw,y:j*lh,ly:j*lh,a:0,r,n:g,ch:rch()})}
+  return out}
 function build(){
   if(densKey!==W+'x'+H+'x'+QL){densKey=W+'x'+H+'x'+QL;dens=1}
   const mob=W<800,R=mob?Math.min(W*.5,H*.3):Math.min(H*.39,W*.3);FS=(mob?10.5:Math.max(11,Math.min(14,R/24)))*[1,1.22,1.5][QL];glyphs();
-  const gh=fill(inGhost,R),rec=fill(inRecord,R),box=fill(inBox,R),env=fill(inMail,R);
+  const gh=ghostRow(),rec=fill(inRecord,R),box=fill(inBox,R),env=fill(inMail,R);
   const chordEl=$('chord'),deck=document.querySelector('#play .deck');
   const top=Math.max(chordEl.offsetTop+chordEl.offsetHeight,$('key').offsetTop+$('key').offsetHeight)+10,
     bot=Math.max(top+170,Math.min(deck.offsetTop,H)-12),h=bot-top,cy=(top+bot)/2,pad=mob?16:32;
@@ -425,7 +437,7 @@ function build(){
   scenes.push(scan((dx,dy)=>Math.abs(dy)<h*.12?0:false).map(q=>{const x0=q.x,y0=q.y;q.m=t=>{const n=voicing?2+Math.max(0,voicing.upper[voicing.upper.length-1]-55)/5:3,
     p=(((x0/W+.5)*n-t*.35)%1+1)%1;return[x0,y0+(1-p*2)*h*.33]};return q}));
   playGeo={cy,pr,top,bot,pad};
-  shapes={start:gh,musik:rec,play:scenes[0],tools:box,ghostmail:env,scenes,R};
+  shapes={start:gh,musik:rec,play:scenes[0],tools:box,ghostmail:env,scenes,R,gr:ghostR};
   const n=Math.max(gh.length,rec.length,box.length,env.length,...scenes.map(q=>q.length));
   const budget=[3200,2200,1400][QL];if(n>budget*1.05&&dens<2){dens*=Math.sqrt(n/budget);return build()}
   while(P.length<n)P.push({x:Math.random()*W,y:Math.random()*H,vx:0,vy:0,a:0,o:0});P.length=n;
@@ -436,8 +448,8 @@ const dprNow=()=>Math.min(devicePixelRatio||1,[1.5,1.25,1][QL]);
 function size(){const h=cv.clientHeight||innerHeight;if(innerWidth===W&&h===H)return;W=innerWidth;H=h;DPR=dprNow();cv.width=W*DPR;cv.height=H*DPR;build()}
 addEventListener('resize',size);size();document.fonts&&document.fonts.load("20px GVCR").then(build);
 // wo die Form in jedem Bereich sitzt
-function place(){const mob=W<800,top=$('title').offsetHeight+74,free=Math.max(160,H-top-70),z=Math.min(.92,free/(shapes.R*2.05));
-  return{start:[.5,(top+free/2)/H,z],musik:(()=>{const rr=shapes.R*.95;if(!mob)return[.07,.56,Math.min(1.5,Math.min(H*.46,W*.33)/rr)];
+function place(){const mob=W<800,top=$('title').offsetHeight+74,free=Math.max(150,H-top-64);
+  return{start:[.5,Math.max(top+free/2,H-(W<520?92:60)-(shapes.gr||100)*1.04)/H,1],musik:(()=>{const rr=shapes.R*.95;if(!mob)return[.07,.56,Math.min(1.5,Math.min(H*.46,W*.33)/rr)];
     const top=document.querySelector('#musik h2').offsetTop,r=Math.max(70,Math.min(W*.44,(top-58)*.62));return[.76,(58+top)/2/H+.01,r/rr]})(),play:[.5,playGeo.cy/H,1],tools:(()=>{const top=document.querySelector('#tools h2').offsetTop,free=top+(mob?0:90)-70,z=Math.max(.2,Math.min(mob?.7:.9,free/(shapes.R*1.5)));return[mob?.5:.72,(64+free/2)/H,z]})(),ghostmail:[mob?.5:.76,mob?.35:.46,mob?.74:.8]}[view]}
 let zoom=1,track=-1,spinA=0,spinV=.22,needle=.8;
 const GROOVE=['01','<>/\\','()[]{}','*+=-'],NEEDLE=[.86,.7,.55,.42];
@@ -499,7 +511,7 @@ function step(t){
   for(let i=0;i<P.length;i++){const p=P[i],q=P0[i];
     let tx,ty,ta,to=1;
     if(q){let qx=q.x,qy=q.y;if(q.m){const r=q.m(still?0:t);qx=r[0];qy=r[1]}const u=qx*breathe*zoom,v=qy*breathe*zoom+(view==='play'&&!flip&&!still?Math.sin(t*1.8+q.g*1.7)*(sc===4?9:5):0);tx=C.x+u*cs-v*sn;ty=C.y+u*sn+v*cs;ta=q.a+spin;
-      if(!still&&view==='start'&&q.y>R*.45){const w=(q.y/R-.45);tx+=Math.sin(t*3+q.y*.05)*w*9;ty+=Math.sin(t*4+q.x*.045)*w*14}
+      if(!still&&view==='start'){ty+=Math.sin(t*1.3+q.n*1.9)*7;if(q.ly>q.r*.45){const w=q.ly/q.r-.45;tx+=Math.sin(t*3+q.ly*.05+q.n)*w*9;ty+=Math.sin(t*4+q.x*.045)*w*14}}
       if(!still&&Math.random()<(q.noise?.09:.004))q.ch=rch();
       if(view==='musik'&&track>=0){if(Math.random()<.08){const set=GROOVE[track];q.ch=set[Math.random()*set.length|0]}
         if(!still){const w=1+Math.sin(Math.hypot(q.x,q.y)*.05*(track+1)-t*7)*.03;tx=C.x+(tx-C.x)*w;ty=C.y+(ty-C.y)*w}}
@@ -671,7 +683,7 @@ if(!still&&!matchMedia('(pointer:coarse)').matches){
   let anim=0,idle=0,last=0,prev=0,held=false,done=0,dir=1,lastY=scrollY;
   const top=el=>el.offsetTop,end=el=>el.offsetTop+Math.max(0,el.offsetHeight-innerHeight),jump=y=>scrollTo({top:y,behavior:'instant'});
   const stop=()=>{cancelAnimationFrame(anim);anim=0;clearTimeout(idle)};
-  const glide=to=>{stop();const from=scrollY,dist=to-from,dur=Math.min(1350,800+Math.abs(dist)*.6),start=performance.now();
+  const glide=to=>{stop();const from=scrollY,dist=to-from,dur=Math.min(2300,1500+Math.abs(dist)),start=performance.now();
     const go=now=>{const p=Math.min(1,(now-start)/dur),e=p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;jump(from+dist*e);
       if(p<1)anim=requestAnimationFrame(go);else{anim=0;done=performance.now()}};anim=requestAnimationFrame(go)};
   const index=()=>{let i=0;secs.forEach((el,n)=>{if(top(el)<=scrollY+2)i=n});return i};
@@ -741,7 +753,7 @@ spy();document.querySelectorAll('#start .r').forEach(decode);requestAnimationFra
 
 // ---------- Name über die ganze Breite ----------
 function fitTitle(){const h=$('title'),w=h.parentElement.clientWidth-2*parseFloat(getComputedStyle(h.parentElement).paddingLeft);
-  h.style.fontSize='100px';const n=h.getBoundingClientRect().width;h.style.fontSize=Math.min(100*w/n,innerHeight*.55)+'px'}
+  h.style.fontSize='100px';const n=h.getBoundingClientRect().width;h.style.fontSize=Math.min(100*w/n,innerHeight*.55)+'px';densKey='';build()}
 addEventListener('resize',fitTitle);fitTitle();document.fonts&&document.fonts.load('100px GVCR').then(fitTitle);
 // ---------- Übergänge: an jeder Grenze ein anderer, alle vom Scrollen gesteuert ----------
 {const f=$('wipe'),g=f.getContext('2d'),secs=VIEWS.map($);let want=0,drawn=false,w=0,h=0;
@@ -778,14 +790,23 @@ addEventListener('resize',fitTitle);fitTitle();document.fonts&&document.fonts.lo
     const rings=[];for(let i=0;i<n;i++){const z=((i+shift)%n)/n;rings.push(z)}rings.sort((a,b)=>b-a);
     for(const z of rings){const k=Math.pow(z,1.8),rw=w*1.3*k,rh=h*1.3*k,t=Math.max(rw,rh)*.055*amp;if(t<1)continue;
       g.beginPath();g.rect((w-rw)/2,(h-rh)/2,rw,rh);g.rect((w-rw)/2+t,(h-rh)/2+t,Math.max(0,rw-2*t),Math.max(0,rh-2*t));g.fill('evenodd')}};
-  const paint=()=>{want=0;const y=scrollY,vh=innerHeight;let p=0,k=0;
-    for(let n=0;n<secs.length-1;n++){const a=secs[n].offsetTop+Math.max(0,secs[n].offsetHeight-vh),b=secs[n+1].offsetTop+Math.max(0,a-secs[n+1].offsetTop+vh);if(y>a+1&&y<b-1){p=(y-a)/(b-a);k=n;break}}
-    if(!p||still){if(drawn){g.clearRect(0,0,f.width,f.height);drawn=false}return}
-    const res=matchMedia('(pointer:coarse)').matches?.5:1; // am Handy halbe Auflösung
+  let shown=null,prev=0;
+  const target=()=>{const y=scrollY,vh=innerHeight;let pos=0;
+    for(let n=0;n<secs.length-1;n++){const a=secs[n].offsetTop+Math.max(0,secs[n].offsetHeight-vh),b=secs[n+1].offsetTop;
+      if(y<=a)break;pos=n+Math.min(1,(y-a)/Math.max(1,b-a))}return pos};
+  const paint=ms=>{want=0;const goal=target(),dt=prev?Math.min(.05,(ms-prev)/1000):1/60;prev=ms;
+    if(shown===null||still)shown=goal;
+    if(Math.abs(goal-shown)>1)shown=goal-Math.sign(goal-shown); // bei Sprüngen nur den letzten Übergang zeigen
+    shown+=Math.max(-.7*dt,Math.min(.7*dt,goal-shown));
+    if(Math.abs(goal-shown)>.001)want=requestAnimationFrame(paint);else{shown=goal;prev=0}
+    const k=Math.min(secs.length-2,Math.floor(shown)),p=shown-k;
+    if(still||p<.004||p>.996){if(drawn){g.clearRect(0,0,f.width,f.height);drawn=false}return}
+    const res=matchMedia('(pointer:coarse)').matches?.5:1,vh=innerHeight; // am Handy halbe Auflösung
     if(w!==innerWidth||h!==vh){w=innerWidth;h=vh;f.width=Math.round(w*res);f.height=Math.round(h*res)}
     g.setTransform(res,0,0,res,0,0);g.clearRect(0,0,w,h);drawn=true;
     [zoom,wave,blinds,tunnel][k](p,k)};
-  addEventListener('scroll',()=>{if(!want)want=requestAnimationFrame(paint)},{passive:true});addEventListener('resize',paint)}
+  shown=target();
+  addEventListener('scroll',()=>{if(!want)want=requestAnimationFrame(paint)},{passive:true});addEventListener('resize',()=>{shown=null;if(!want)want=requestAnimationFrame(paint)})}
 </script>
 </body>
 </html>
