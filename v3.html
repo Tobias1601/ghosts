@@ -102,8 +102,8 @@ dialog{margin:auto;background:#09070a;color:#ece9e4;border:2px solid #ece9e4;fon
 <h1 id="title">GHOSTS</h1>
 <div id="hint">SCROLL TO ENTER ▾</div>
 <div id="deck" aria-label="Turntable" hidden><div id="platter" title="hold to stop, drag to spin"></div><button type="button" id="dkplay" aria-label="Play or pause the record">▶</button><button type="button" id="dk33" aria-pressed="false">33</button><button type="button" id="dk45" aria-pressed="true" class="on">45</button></div><button type="button" id="nowp" hidden>♪ STOP</button><section id="music" aria-label="Media"><h2>MEDIA</h2><div id="tiles"><div id="player" hidden></div>
-<div class="row"><a href="https://open.spotify.com/artist/5SjJtnqcr2h1sGocLdOObR" target="_blank" rel="noopener"><i>A1</i>SPOTIFY<small>ALL TRACKS →</small></a><button type="button" class="pl" data-pl="sp">▶ PLAY</button></div>
-<div class="row"><a href="https://www.youtube.com/@ghostsmakemusic" target="_blank" rel="noopener"><i>A2</i>YOUTUBE<small>CHANNEL →</small></a><button type="button" class="pl" data-pl="yt">▶ AMBIENT</button></div>
+<div class="row"><a href="https://www.youtube.com/@ghostsmakemusic" target="_blank" rel="noopener"><i>A1</i>YOUTUBE<small>CHANNEL →</small></a><button type="button" class="pl" data-pl="yt">▶ AMBIENT</button></div>
+<div class="row"><a href="https://open.spotify.com/artist/5SjJtnqcr2h1sGocLdOObR" target="_blank" rel="noopener"><i>A2</i>SPOTIFY<small>ALL TRACKS →</small></a><button type="button" class="pl" data-pl="sp">▶ PLAY</button></div>
 <a href="https://www.instagram.com/ghostsmakemusic/" target="_blank" rel="noopener"><i>B1</i>INSTAGRAM<small>REELS →</small></a>
 <a href="https://www.tiktok.com/@ghostsmakemusic" target="_blank" rel="noopener"><i>B2</i>TIKTOK<small>CLIPS →</small></a></div></section>
 <section id="play" aria-label="Play"><div class="top"><h2>PLAY</h2><div class="now"><span id="chord">tap a chord</span><small id="key">THE GHOST PLAYS ALONG</small></div></div><div class="tabs"><button type="button" id="tchords" class="on">CHORDS</button><button type="button" id="tdraw">NOTES</button><button type="button" id="swp" aria-label="Switch between chords and notes">&gt;&gt;&gt;</button></div><div id="stage"><button type="button" id="bookbtn">★ SONGBOOK</button><button type="button" id="arpbtn" aria-pressed="false">ARP</button><div id="say" role="status"></div></div><div id="chords"></div><div id="draw"><canvas id="dcv" aria-label="Draw a loop: tap or drag to set notes"></canvas><div class="dbar"><button type="button" id="dgo">▶ LOOP</button><button type="button" id="ddice">DOODLE</button><button type="button" id="dwipe">WIPE</button></div></div><div id="dgrid"></div><div class="bar"><button type="button" id="dplay">▶ DRUMS</button><div class="tempo"><button type="button" id="slower" aria-label="Slower">−</button><span><b id="dbpm">100</b><i> BPM</i></span><button type="button" id="faster" aria-label="Faster">+</button></div><button type="button" id="drand">RANDOMIZE</button><button type="button" id="dclear">CLEAR</button></div><div id="book" hidden><div class="top"><h2>SONGBOOK</h2><button type="button" id="bookx">✕ CLOSE</button></div><p>Pick one and follow the light. Or find them yourself.</p><div id="list"></div></div></section>
@@ -294,7 +294,7 @@ function ttStep(){const now=performance.now()/1000,dt=Math.min(.5,tt.last?now-tt
 function ttUI(){const p=$('dkplay');p.textContent=tt.on?'❚❚':'▶';
   for(const n of [33,45]){const b=$('dk'+n);b.classList.toggle('on',tt.speed===n);b.setAttribute('aria-pressed',tt.speed===n)}}
 // die Tasten am Spieler steuern auch den laufenden Player
-$('dkplay').onclick=()=>{tt.on=!tt.on;ttUI();if(media&&ctl){if(!tt.on){resume=isOn;ctl.pause()}else if(resume)ctl.play()}};
+$('dkplay').onclick=()=>{tt.on=!tt.on;ttUI();if(tt.on&&!media){userOff=false;openMedia('yt');return}if(media&&ctl){if(!tt.on){resume=isOn;ctl.pause()}else if(resume)ctl.play()}};
 for(const n of [33,45])$('dk'+n).onclick=()=>{tt.speed=n;ttUI();if(ctl&&ctl.rate)ctl.rate(n===45?1:.75)};
 ttUI();
 // Hand auf der Platte: halten stoppt (auch die Musik), ziehen dreht sie
@@ -317,12 +317,12 @@ let skin=-1,skinOld=-1,skinMix=1,track=-1,spinX=0,spinV=0,needle=.86;
 const GROOVE=['01','<>/\\','#%&$','*+=?'].map(set=>[...set].map(c=>Math.max(0,GL.indexOf(c))));
 document.querySelectorAll('#tiles>.row,#tiles>a').forEach((el,i)=>{const on=()=>track=i,off=()=>{if(track===i)track=-1};
   el.addEventListener('pointerenter',on);el.addEventListener('pointerleave',off);el.addEventListener('pointercancel',off);el.addEventListener('focusin',on);el.addEventListener('focusout',off)});
-function deckStep(dt){const live=playing(),cur2=live?(media==='sp'?0:1):-1,want=track>=0?track:cur2;
+function deckStep(dt){const live=playing(),cur2=live?(media==='yt'?0:1):-1,want=track>=0?track:cur2;
   if(want!==skin){skinOld=skin;skin=want;skinMix=0}skinMix=Math.min(1,skinMix+dt*2.2);
   if(!still&&!tt.held)spinX+=(live?1.1:.55)*tt.rate*dt;
   if(live)tt.since+=dt*tt.rate;else tt.since=0;
   // die Nadel: neben der Platte, solange nichts läuft; sonst in der Rille des Stücks und langsam nach innen
-  const goal=live?(media==='sp'?.88:.7)-Math.min(.12,tt.since/900):1.13;needle+=(goal-needle)*(1-Math.exp(-dt*2.6))}
+  const goal=live?(media==='yt'?.88:.7)-Math.min(.12,tt.since/900):1.13;needle+=(goal-needle)*(1-Math.exp(-dt*2.6))}
 // q = 0: ruhige Platte. q → 1: sie dreht hoch, wird zum Strudel, das Loch verschluckt alles
 let fitY=0,fitR=0;
 function record(a,t,q){const wide=W>800,go=ease(clamp(q/.35)),grow=ease(clamp((q-.08)/.5)),open=ease(clamp((q-.22)/.36)),diag=Math.hypot(W,H);
@@ -671,15 +671,21 @@ $('swp').onclick=()=>setRoom(room?0:1);$('tchords').onclick=()=>setRoom(0);$('td
 $('dgo').onclick=()=>dOn?drawStop():drawStart();
 $('dwipe').onclick=()=>{grid.forEach(r=>r.fill(false));drawStop()};
 $('ddice').onclick=()=>{grid.forEach(r=>r.fill(false));let r=2+(Math.random()*4|0);for(let c=0;c<DC;c+=Math.random()<.3?1:2){r=Math.max(0,Math.min(DRW-1,r+[-2,-1,-1,0,1,1,2][Math.random()*7|0]));grid[r][c]=true}drawStart()};
-// seitlich wischen: überall im Play-Teil, nur nicht auf dem Raster und den Tasten
-{let sx=null,sy=0,used=0;const free=e=>Math.abs(shown-2)<.2&&!e.target.closest('#dcv,#chords,#dgrid button,.bar,.dbar,#book,header');
-  const down=(x,y,e)=>{sx=free(e)?x:null;sy=y},up=(x,y)=>{if(sx!==null&&Math.abs(x-sx)>45&&Math.abs(x-sx)>Math.abs(y-sy)*1.3)setRoom(x<sx?1:0);sx=null};
-  addEventListener('touchstart',e=>down(e.touches[0].clientX,e.touches[0].clientY,e),{passive:true});
-  addEventListener('touchend',e=>up(e.changedTouches[0].clientX,e.changedTouches[0].clientY),{passive:true});
-  addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')down(e.clientX,e.clientY,e)});
-  addEventListener('pointerup',e=>{if(e.pointerType==='mouse')up(e.clientX,e.clientY)});
-  // zwei Finger seitlich am Trackpad
-  addEventListener('wheel',e=>{if(Math.abs(shown-2)<.2&&Math.abs(e.deltaX)>30&&Math.abs(e.deltaX)>Math.abs(e.deltaY)*1.5){e.preventDefault();if(performance.now()-used>500){setRoom(e.deltaX>0?1:0);used=performance.now()}}},{passive:false})}
+// seitlich wischen: überall im Play-Teil; über Akkorden und Raster nur ein schneller Wisch
+{let sx=null,sy=0,t0=0,max=0,keep=null,was=false,sum=0,last=0,used=false;
+  const down=(x,y,e)=>{sx=null;if(Math.abs(shown-2)>=.2||e.target.closest('.bar,.dbar,#book,header'))return;sx=x;sy=y;t0=performance.now();
+    max=e.target.closest('#dcv')?420:e.target.closest('#chords,#dgrid')?600:1e9;if(!e.target.closest('#dcv'))keep=null},
+  up=(x,y)=>{if(sx!==null&&Math.abs(x-sx)>50&&Math.abs(x-sx)>Math.abs(y-sy)*1.4&&performance.now()-t0<max){const n=x<sx?1:0;
+      if(n!==room){if(keep){keep.forEach((r,i)=>r.forEach((v,c)=>grid[i][c]=v));if(!was)drawStop()}setRoom(n)}}sx=null};
+  // Stand vor dem ersten gemalten Punkt merken (pointerdown kommt vor touchstart)
+  addEventListener('pointerdown',e=>{if(e.target.closest('#dcv')){keep=grid.map(r=>r.slice());was=dOn}},true);
+  addEventListener('touchstart',e=>down(e.touches[0].clientX,e.touches[0].clientY,e),{passive:true,capture:true});
+  addEventListener('touchend',e=>up(e.changedTouches[0].clientX,e.changedTouches[0].clientY),{passive:true,capture:true});
+  addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')down(e.clientX,e.clientY,e)},true);
+  addEventListener('pointerup',e=>{if(e.pointerType==='mouse')up(e.clientX,e.clientY)},true);
+  // zwei Finger seitlich am Trackpad: kleine Schritte zusammenzählen, pro Geste einmal wechseln
+  addEventListener('wheel',e=>{if(Math.abs(shown-2)>=.2||Math.abs(e.deltaX)<=Math.abs(e.deltaY))return;e.preventDefault();
+    const now=performance.now();if(now-last>180){sum=0;used=false}last=now;sum+=e.deltaX;if(!used&&Math.abs(sum)>40){used=true;setRoom(sum>0?1:0)}},{passive:false})}
 // ---------- Spotify und Ambient-Video: klein, auf Wunsch; alles in Play stoppt sie ----------
 const PL={sp:['Spotify Player','https://open.spotify.com/embed/artist/5SjJtnqcr2h1sGocLdOObR'],yt:['Ambient Video','https://www.youtube-nocookie.com/embed/fq28PksHXZc?autoplay=1']};
 let media='';
@@ -687,27 +693,32 @@ let media='';
 const preview=!location.hostname||/claude|anthropic/.test(location.hostname);
 // ctl: Fernbedienung des offenen Players, isOn: läuft gerade wirklich
 let ctl=null,isOn=false,resume=false;
+let userOff=false,tried=false,dwell=0,onAt=0;
+function mediaWatch(dt){
+  if(Math.abs(shown-1)<.1&&target()===1){dwell+=dt;if(dwell>.6&&!tried){tried=true;if(!media&&!userOff&&!drOn&&!dOn)openMedia('yt')}}
+  else{dwell=0;if(Math.abs(shown-1)>.55){tried=false;if(media==='yt'||(media&&shown>1.55))stopMedia()}}}
+function closeIfPaused(){setTimeout(()=>{if(media!=='yt'||isOn||tt.held||document.hidden||!ctl)return;const st=ctl.state();if(st!==2&&st!==0)return;userOff=true;stopMedia()},600)}
 const APIS={};
 function api(src,ready){return APIS[src]||=new Promise((ok,no)=>{ready(ok);const t=document.createElement('script');t.src=src;t.async=true;t.onerror=()=>{delete APIS[src];no()};document.head.appendChild(t)})}
 function stopMedia(){if(!media)return;$('music').classList.remove('open');media='';isOn=false;if(ctl&&ctl.kill)ctl.kill();ctl=null;$('player').innerHTML='';$('player').hidden=true;$('nowp').hidden=true;plBtns.forEach(b=>{b.classList.remove('on');b.textContent=b.dataset.l})}
-function setOn(k,v){if(media!==k)return;isOn=v;if(v){resume=false;if(!tt.on){tt.on=true;ttUI()}}}
-function openMedia(k){const same=media===k;stopMedia();$('music').classList.toggle('open',!same);if(same)return;drStop();drawStop();arpStop();release(.3);media=k;
+function setOn(k,v){if(media!==k)return;const was=isOn;isOn=v;if(v&&!was)onAt=performance.now();if(k==='yt'&&was&&!v&&performance.now()-onAt>1200)closeIfPaused();if(v){resume=false;if(!tt.on){tt.on=true;ttUI()}}}
+function openMedia(k){const same=media===k;if(k==='yt')userOff=same;stopMedia();$('music').classList.toggle('open',!same);if(same)return;drStop();drawStop();arpStop();release(.3);media=k;
   const p=$('player'),[title,src]=PL[k];p.className=k;p.hidden=false;$('nowp').hidden=false;
   if(preview){ // Vorschau: Platzhalter, Antippen spielt „Play“ und „Pause“ vor
     p.innerHTML='<button type="button" class="ph">'+title.toUpperCase()+'<small></small></button>';const b=p.firstChild,small=b.lastChild;
-    const sim=v=>{setOn(k,v);small.textContent=v?'❚❚ simulated · tap to pause':'▶ tap to simulate play'};sim(true);b.onclick=()=>sim(!isOn);ctl={play:()=>sim(true),pause:()=>sim(false)}}
+    const sim=v=>{setOn(k,v);small.textContent=v?'❚❚ simulated · tap to pause':'▶ tap to simulate play'};sim(true);b.onclick=()=>sim(!isOn);ctl={state:()=>isOn?1:2,play:()=>sim(true),pause:()=>sim(false)}}
   else{p.innerHTML='<div></div>';const el=p.firstChild,plain=()=>{if(media===k)p.innerHTML='<iframe title="'+title+'" src="'+src+(k==='yt'?'?autoplay=1':'')+'" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>'};
     if(k==='yt')api('https://www.youtube.com/iframe_api',ok=>window.onYouTubeIframeAPIReady=ok).then(()=>{if(media!==k||!el.isConnected)return;
         const y=new YT.Player(el,{videoId:'fq28PksHXZc',host:'https://www.youtube-nocookie.com',width:'100%',height:'200',playerVars:{autoplay:1,playsinline:1,rel:0},events:{
           onReady:()=>{if(media!==k)return;if(tt.speed===33)y.setPlaybackRate(.75);y.playVideo()},onStateChange:e=>setOn(k,e.data===1||e.data===3&&isOn)}});
-        ctl={play:()=>y.playVideo?.(),pause:()=>y.pauseVideo?.(),rate:r=>y.setPlaybackRate?.(r),kill:()=>y.destroy?.()}},plain);
+        ctl={state:()=>y.getPlayerState?.(),play:()=>y.playVideo?.(),pause:()=>y.pauseVideo?.(),rate:r=>y.setPlaybackRate?.(r),kill:()=>y.destroy?.()}},plain);
     else api('https://open.spotify.com/embed/iframe-api/v1',ok=>window.onSpotifyIframeApiReady=ok).then(IF=>{if(media!==k||!el.isConnected)return;
         IF.createController(el,{uri:'spotify:artist:5SjJtnqcr2h1sGocLdOObR',width:'100%',height:80},c=>{if(media!==k){c.destroy?.();return}
           c.addListener('ready',()=>{if(media===k)c.play()});c.addListener('playback_update',e=>setOn(k,!e.data.isPaused));ctl={play:()=>c.resume(),pause:()=>c.pause(),kill:()=>c.destroy?.()}})},plain)}
   plBtns.forEach(b=>{const on=b.dataset.pl===k;b.classList.toggle('on',on);b.textContent=on?'■ STOP':b.dataset.l})}
 const plBtns=document.querySelectorAll('button.pl');plBtns.forEach(b=>{b.dataset.l=b.textContent;b.onclick=()=>openMedia(b.dataset.pl)});
 document.addEventListener('pointerdown',e=>{if(e.target.closest('#play button,#dcv'))stopMedia()},true);
-$('nowp').onclick=stopMedia;
+$('nowp').onclick=()=>{userOff=true;stopMedia()};
 // ---------- Tools, News, Ende ----------
 const glyphAt=(i,col,x,y,s)=>{if(soft.a>.02){const m=g.getTransform(),o=shove((m.a*x+m.c*y+m.e)/D,(m.b*x+m.d*y+m.f)/D);
     if(o){const n=.3*D/(m.a*m.a+m.b*m.b);x+=(m.a*o[0]+m.b*o[1])*n;y+=(m.c*o[0]+m.d*o[1])*n}}
@@ -772,7 +783,7 @@ function mailClock(dt,goal){
   else if(shown>4){mailT=MAIL_END;mailDir=-1;mailWait=.3}   // zurück vom Schluss: gleich wieder hinein
   else if(shown===4){
     if(goal>4)mailT=Math.min(MAIL_END,mailT+dt*3.6);                 // weiter: Geist schnell raus
-    else if(goal<4){mailT=Math.max(0,mailT-dt*3.6);mailDir=1;mailWait=0}   // zurück: erst hinein, Klappe zu
+    else if(goal<4){mailT=Math.max(0,mailT-dt*9);mailDir=1;mailWait=0}   // zurück: erst hinein, Klappe zu
     else if(document.activeElement===$('email'))mailT=Math.min(MAIL_END,mailT+dt*2);
     else if(mailWait>0)mailWait-=dt;
     else{mailT+=dt*(mailDir>0?1:-1.25);
@@ -956,11 +967,13 @@ addEventListener('click',e=>{const el=e.target.closest(POP);if(!el||el.disabled)
 function target(){if(typing)return 4;const y=scrollY,T=[0,1,2,3,4,5].map(i=>$('s'+i).offsetTop);let i=0;while(i<4&&y>=T[i+1])i++;
   const v=clamp(i+(y-T[i])/Math.max(1,T[i+1]-T[i]),0,5),r=Math.round(v);return Math.abs(v-r)<.03?r:v}
 function loop(ms){requestAnimationFrame(loop);const dt=prev?Math.min(.1,(ms-prev)/1000):1/60;prev=ms;
-  const goal=target(),v=(shown>=3.99&&goal>shown?.22:shown<1&&goal>shown?.4:shown>3&&shown<4?.36:.5)*dt;const was=shown;shown=still?goal:shown+clamp(goal-shown,-v,v);
+  let goal=target();
+  if(!still&&Number.isInteger(goal)&&Math.abs(goal-shown)>1.15){const n=goal<shown?Math.floor(shown-.05):Math.ceil(shown+.05);scrollTo({top:$('s'+n).offsetTop,behavior:'instant'});goal=n}
+  const v=(goal<shown-.01?1:shown>=3.99&&goal>shown?.3:shown<1&&goal>shown?.45:shown>3&&shown<4?.55:.65)*dt;const was=shown;shown=still?goal:shown+clamp(goal-shown,-v,v);
   // bei News kurz anhalten, bis der Geist draußen bzw. wieder im Brief ist
   if(!still){if(Math.abs(shown-4)<1e-4||(was<4&&shown>4)||(was>4&&shown<4))shown=4;
     if(was===4&&((goal>4&&mailT<MAIL_END)||(goal<4&&mailT>0)))shown=4}
-  mailClock(dt,goal);if(Math.abs(was-2)<=.2&&Math.abs(shown-2)>.2)leavePlay();mx+=(tmx-mx)*.06;my+=(tmy-my)*.06;cursorStep(ms/1000);ttStep();deckStep(dt);deckGeo=null;draw(shown,ms/1000);deckPlace()}
+  mailClock(dt,goal);mediaWatch(dt);if(Math.abs(was-2)<=.2&&Math.abs(shown-2)>.2)leavePlay();mx+=(tmx-mx)*.06;my+=(tmy-my)*.06;cursorStep(ms/1000);ttStep();deckStep(dt);deckGeo=null;draw(shown,ms/1000);deckPlace()}
 function go(n,jump){const d=n-shown;if(jump)shown=n;else if(Math.abs(d)>1.05)shown=n-Math.sign(d);
   if(Math.abs(n-2)>.1&&ac)leavePlay();scrollTo({top:$('s'+n).offsetTop,behavior:'instant'})}
 $('logo').style.cursor='pointer';$('logo').onclick=()=>go(0);
