@@ -12,6 +12,9 @@ canvas#c{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;displ
 header{position:fixed;left:var(--pad);right:var(--pad);top:0;display:flex;justify-content:space-between;padding:18px 0 14px;border-bottom:1px solid currentColor;font-size:13px;letter-spacing:.18em;z-index:3}
 header nav{display:flex;gap:clamp(10px,2.4vw,30px)}header button{font:inherit;letter-spacing:inherit;color:inherit;background:none;border:0;cursor:pointer;opacity:.55}header button.on{opacity:1;text-decoration:underline;text-underline-offset:6px}header button:disabled{opacity:.25;cursor:default}
 header.lit{color:#09070a}
+header button,#logo{padding:4px 7px!important;margin:-4px -7px}
+@media(hover:hover){header nav button:hover,header nav button:focus-visible,#logo:hover{opacity:1;background:#e1dddc;color:#09070a}
+header.lit nav button:hover,header.lit nav button:focus-visible,header.lit #logo:hover{background:#09070a;color:#e1dddc}}
 #title{mix-blend-mode:difference;position:fixed;left:0;right:0;top:max(66px,9vh);text-align:center;font-size:min(25vw,23vh);line-height:1;font-weight:400;transform-origin:50% 60%;pointer-events:none;z-index:2;will-change:transform,opacity}
 #hint{position:fixed;left:0;right:0;bottom:22px;text-align:center;font-size:13px;letter-spacing:.3em;z-index:2}
 #music{position:fixed;left:var(--pad);right:var(--pad);top:64px;bottom:max(16px,3vh);color:#09070a;z-index:2;visibility:hidden;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
@@ -19,6 +22,8 @@ header.lit{color:#09070a}
 #tiles{display:flex;flex-direction:column;pointer-events:auto}
 #tiles a{display:flex;justify-content:space-between;align-items:center;color:#09070a;text-decoration:none;line-height:1;padding:min(1.5vh,13px) 2px;border-top:1px solid #09070a;font-size:clamp(19px,2.6vh,28px);letter-spacing:.08em}
 #tiles a:hover,#tiles a:focus-visible,#tiles a:active{background:#09070a;color:#ece9e4}
+#tiles a{justify-content:flex-start}#tiles a i{font-style:normal;font-size:11px;opacity:.55;width:30px;flex:none}#tiles a small{margin-left:auto}
+@media(hover:hover){.row button.pl:hover,.row button.pl:focus-visible{background:#09070a;color:#ece9e4}}
 #tiles small{font:inherit;font-size:11px;opacity:.6;letter-spacing:.14em}
 #music h2,#tiles>a,#tiles .row{opacity:0;transform:translateY(34px)}
 #tiles{position:relative}.row{display:flex;border-top:1px solid #09070a}#tiles .row a{flex:1;border-top:0}
@@ -65,6 +70,7 @@ header.lit{color:#09070a}
 .bar .tempo button{border:0;flex:0 0 28px;height:100%;padding:0;font-size:18px}#play .tempo button:disabled{opacity:.25}
 .tempo span{flex:1;text-align:center;font-size:clamp(11px,3vw,13px);white-space:nowrap}.tempo b{font-weight:400}.tempo i{font-style:normal;opacity:.6}@media(max-width:400px){.tempo i{display:none}}
 @media(min-width:801px){#list{display:grid;grid-template-columns:1fr 1fr;column-gap:24px}#chords{grid-template-columns:repeat(9,1fr)}#chords i{display:block}#dgrid{grid-template-columns:60px repeat(var(--n,16),1fr)}.bar{width:50%}}
+#eyes{position:fixed;left:0;top:0;width:120px;height:80px;pointer-events:none;z-index:30;mix-blend-mode:difference;display:none;will-change:transform}
 #fx{position:fixed;left:0;top:0;width:100%;height:100%;display:none;pointer-events:none;z-index:20;mix-blend-mode:difference}
 .page{position:fixed;left:var(--pad);right:var(--pad);top:64px;bottom:max(16px,3vh);z-index:2;visibility:hidden;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
 .page h2{font-size:min(17vw,11vh);line-height:1;font-weight:400}.page button,.page a,.page input,.page label{pointer-events:auto;font-family:inherit}
@@ -86,20 +92,20 @@ dialog{margin:auto;background:#09070a;color:#ece9e4;border:2px solid #ece9e4;fon
 @media(min-aspect-ratio:1/1){#title{font-size:min(20vw,18vh)}}
 </style></head><body>
 <canvas id="c" aria-hidden="true"></canvas>
-<header><span id="logo">GHOSTS</span><nav aria-label="Sections"><button type="button" data-go="0" class="on">START</button><button type="button" data-go="1">MUSIC</button><button type="button" data-go="2">PLAY</button><button type="button" data-go="3">TOOLS</button><button type="button" data-go="4">NEWS</button></nav></header>
+<header><span id="logo">GHOSTS</span><nav aria-label="Sections"><button type="button" data-go="0" class="on">START</button><button type="button" data-go="1">MEDIA</button><button type="button" data-go="2">PLAY</button><button type="button" data-go="3">TOOLS</button><button type="button" data-go="4">NEWS</button></nav></header>
 <h1 id="title">GHOSTS</h1>
 <div id="hint">SCROLL TO ENTER ▾</div>
-<button type="button" id="nowp" hidden>♪ STOP</button><section id="music" aria-label="Music"><h2>MUSIC</h2><div id="tiles"><div id="player" hidden></div>
-<div class="row"><a href="https://open.spotify.com/artist/5SjJtnqcr2h1sGocLdOObR" target="_blank" rel="noopener">SPOTIFY<small>ALL TRACKS →</small></a><button type="button" class="pl" data-pl="sp">▶ PLAY</button></div>
-<div class="row"><a href="https://www.youtube.com/@ghostsmakemusic" target="_blank" rel="noopener">YOUTUBE<small>CHANNEL →</small></a><button type="button" class="pl" data-pl="yt">▶ AMBIENT</button></div>
-<a href="https://www.instagram.com/ghostsmakemusic/" target="_blank" rel="noopener">INSTAGRAM<small>REELS →</small></a>
-<a href="https://www.tiktok.com/@ghostsmakemusic" target="_blank" rel="noopener">TIKTOK<small>CLIPS →</small></a></div></section>
+<button type="button" id="nowp" hidden>♪ STOP</button><section id="music" aria-label="Media"><h2>MEDIA</h2><div id="tiles"><div id="player" hidden></div>
+<div class="row"><a href="https://open.spotify.com/artist/5SjJtnqcr2h1sGocLdOObR" target="_blank" rel="noopener"><i>A1</i>SPOTIFY<small>ALL TRACKS →</small></a><button type="button" class="pl" data-pl="sp">▶ PLAY</button></div>
+<div class="row"><a href="https://www.youtube.com/@ghostsmakemusic" target="_blank" rel="noopener"><i>A2</i>YOUTUBE<small>CHANNEL →</small></a><button type="button" class="pl" data-pl="yt">▶ AMBIENT</button></div>
+<a href="https://www.instagram.com/ghostsmakemusic/" target="_blank" rel="noopener"><i>B1</i>INSTAGRAM<small>REELS →</small></a>
+<a href="https://www.tiktok.com/@ghostsmakemusic" target="_blank" rel="noopener"><i>B2</i>TIKTOK<small>CLIPS →</small></a></div></section>
 <section id="play" aria-label="Play"><div class="top"><h2>PLAY</h2><div class="now"><span id="chord">tap a chord</span><small id="key">THE GHOST PLAYS ALONG</small></div></div><div class="tabs"><button type="button" id="tchords" class="on">CHORDS</button><button type="button" id="tdraw">NOTES</button><button type="button" id="swp" aria-label="Switch between chords and notes">&gt;&gt;&gt;</button></div><div id="stage"><button type="button" id="bookbtn">★ SONGBOOK</button><button type="button" id="arpbtn" aria-pressed="false">ARP</button><div id="say" role="status"></div></div><div id="chords"></div><div id="draw"><canvas id="dcv" aria-label="Draw a loop: tap or drag to set notes"></canvas><div class="dbar"><button type="button" id="dgo">▶ LOOP</button><button type="button" id="ddice">DOODLE</button><button type="button" id="dwipe">WIPE</button></div></div><div id="dgrid"></div><div class="bar"><button type="button" id="dplay">▶ DRUMS</button><div class="tempo"><button type="button" id="slower" aria-label="Slower">−</button><span><b id="dbpm">100</b><i> BPM</i></span><button type="button" id="faster" aria-label="Faster">+</button></div><button type="button" id="drand">RANDOMIZE</button><button type="button" id="dclear">CLEAR</button></div><div id="book" hidden><div class="top"><h2>SONGBOOK</h2><button type="button" id="bookx">✕ CLOSE</button></div><p>Pick one and follow the light. Or find them yourself.</p><div id="list"></div></div></section>
 <section id="tools" class="page" aria-label="Tools"><h2>TOOLS</h2><div class="low"><p id="tinfo" aria-live="polite">Free tools. Pick a tape.</p><div id="tlist" class="rows"><button type="button" data-name="LAUNCHER" data-info="A minimal launcher for Android.">LAUNCHER<small>SOON</small></button><button type="button" data-name="LOOPER" data-info="A loop station app for Android.">LOOPER<small>SOON</small></button><button type="button" data-name="MAX FOR LIVE" data-info="Devices for Ableton Live.">MAX FOR LIVE<small>LATER</small></button><button type="button" data-name="♥ DONATE" data-info="Support the free tools.">♥ DONATE<small>SOON</small></button><button type="button" data-name="SHOP" data-info="Nothing to buy yet.">SHOP<small>LATER</small></button></div></div></section>
 <section id="news" class="page" aria-label="Newsletter"><h2>GHOST<br>MAIL</h2><form id="mail" class="low" novalidate><label for="email"><b>Join the newsletter</b><span id="mailmsg">new tracks and tools</span></label><div><input id="email" type="email" autocomplete="email" placeholder="your email" spellcheck="false"><button id="mailgo" type="submit">SUBSCRIBE →</button></div></form></section>
 <section id="end" class="page" aria-label="The end"><div class="fin"><h2>SEE YOU,<br>GHOST.</h2><button type="button" id="again">↻ AGAIN FROM THE TOP</button><p><a href="https://open.spotify.com/artist/5SjJtnqcr2h1sGocLdOObR" target="_blank" rel="noopener">SPOTIFY</a><a href="https://www.youtube.com/@ghostsmakemusic" target="_blank" rel="noopener">YOUTUBE</a><a href="https://www.instagram.com/ghostsmakemusic/" target="_blank" rel="noopener">INSTAGRAM</a><a href="https://www.tiktok.com/@ghostsmakemusic" target="_blank" rel="noopener">TIKTOK</a></p><button type="button" id="legalgo">Imprint · Privacy</button></div></section>
 <dialog id="legal"><form method="dialog"><h3>Imprint · Privacy</h3><p>Both follow before the official launch.</p><button>CLOSE ✕</button></form></dialog>
-<canvas id="fx" aria-hidden="true"></canvas>
+<canvas id="eyes" width="120" height="80" aria-hidden="true"></canvas><canvas id="fx" aria-hidden="true"></canvas>
 <div class="snap" id="s0"></div><div class="snap" id="s1"></div><div class="snap" id="s2"></div><div class="snap" id="s3"></div><div class="snap" id="s4"></div><div class="snap" id="s5"></div>
 <script>
 // Generative Harmonik: funktionale Schritte, Zwischendominanten, Entlehnungen, Moduswechsel, Modulationen
@@ -272,19 +278,36 @@ function mini(cx,by,cp,t,al,rim,shut,calm){const sp=clamp((t-spin)/.7),flip=sp<1
   g.fillStyle=rim||DARK;for(const c of cells)g.fillRect((c.i-COLS/2)*cp-cp,c.j*cp-cp,cp*3,cp*3);
   for(const c of cells){g.fillStyle=eye(c)?DARK:TONES[c.t];g.fillRect((c.i-COLS/2)*cp,c.j*cp,cp+.6,cp+.6)}
   g.restore()}
+let skin=-1,skinOld=-1,skinMix=1,track=-1,spinX=0,spinV=0,needle=.86;
+const NEEDLE=[.88,.76,.62,.5],GROOVE=['01','<>/\\','#%&$','*+=?'].map(set=>[...set].map(c=>Math.max(0,GL.indexOf(c))));
+document.querySelectorAll('#tiles>.row,#tiles>a').forEach((el,i)=>{const on=()=>track=i,off=()=>{if(track===i)track=-1};
+  el.addEventListener('pointerenter',on);el.addEventListener('pointerleave',off);el.addEventListener('pointercancel',off);el.addEventListener('focusin',on);el.addEventListener('focusout',off)});
+function deckStep(dt){if(track!==skin){skinOld=skin;skin=track;skinMix=0}skinMix=Math.min(1,skinMix+dt*2.2);spinV+=((track>=0?.35:media?.2:0)-spinV)*.03;if(!still)spinX+=spinV*dt;
+  const rest=still?.84:.86-.3*((performance.now()/90000)%1);needle+=((track>=0?NEEDLE[track]:rest)-needle)*(1-Math.exp(-dt*2.6))}
 // q = 0: ruhige Platte. q → 1: sie dreht hoch, wird zum Strudel, das Loch verschluckt alles
 function record(a,t,q){const wide=W>800,go=ease(clamp(q/.35)),grow=ease(clamp((q-.08)/.5)),open=ease(clamp((q-.22)/.36)),diag=Math.hypot(W,H);
-  const cx=lerp(wide?W*.69:W/2,W/2,go),cy=lerp(wide?H*.575:H*.465,H/2,go),R0=(wide?Math.min(W*.27,H*.37):Math.min(W*.43,H*.225))*(.7+.3*a),Rm=lerp(R0,diag*.8,grow*grow),c=Math.max(8,R0/19)*(Rm/R0),inner=lerp(.34,.72,open),rot=(still?0:t*.9)+q*q*22;
-  for(let r=Rm,n=0;r>Rm*inner-c*.5&&n<19;r-=c,n++){if(r-c>diag*.62)continue;const N=Math.floor(6.283*r/c),tw=q*7*(1-r/Rm);for(let i=0;i<N;i++){const an=i/N*6.283+rot+tw,x=cx+Math.cos(an)*r,y=cy+Math.sin(an)*r,shine=Math.cos(2*(an+.6));
-      if(x<-c||y<-c||x>W+c||y>H+c||(q===0&&shine>.93&&n%2))continue;const ch=(i*7+n*3+(n===0?0:(t*(1.5+q*16)+i*.13)|0))%GL.length;
+  const cx=lerp(wide?W*.69:W/2,W/2,go),cy=lerp(wide?H*.575:H*.465,H/2,go),R0=(wide?Math.min(W*.27,H*.37):Math.min(W*.43,H*.225))*(.7+.3*a),Rm=lerp(R0,diag*.8,grow*grow),c=Math.max(8,R0/19)*(Rm/R0),inner=lerp(.34,.72,open),rot=(still?0:t*.55)+spinX+q*q*22;
+  for(let r=Rm,n=0;r>Rm*inner-c*.5&&n<19;r-=c,n++){if(r-c>diag*.62)continue;const N=Math.floor(6.283*r/c),tw=q*7*(1-r/Rm);for(let i=0;i<N;i++){const an=i/N*6.283+rot+tw,shine=Math.cos(2*(an+.6)),rw=track>=0&&!still&&q===0?r*(1+Math.sin(r*.05*(track+1)-t*3)*.007):r;let x=cx+Math.cos(an)*rw,y=cy+Math.sin(an)*rw;
+      if(x<-c||y<-c||x>W+c||y>H+c||(q===0&&shine>.93&&n%2))continue;let ch=(i*7+n*3+(n===0?0:(t*(1.5+q*16)+i*.13)|0))%GL.length;{const k=n/19<skinMix?skin:skinOld;if(k>=0){const G=GROOVE[k];ch=G[(i+n)%G.length]}}
+      const o=shove(x,y);if(o){x+=o[0];y+=o[1]}
       g.drawImage(glyph(ch,n===0||n%4===2?DARK:shine>.6?'#86828a':'#2b282f'),x-c*.62,y-c*.62,c*1.24,c*1.24)}}
   const hole=Rm*inner*(open>0?1:.88);g.fillStyle=DARK;g.beginPath();g.arc(cx,cy,hole,0,6.283);g.fill();
   if(open>.02){const cc=Math.max(10,Math.min(34,hole*.09));for(let k=0;k<3;k++){const r=hole*(1-((q*2.6+k/3)%1));const N=Math.min(60,Math.floor(6.283*r/(cc*1.3)));for(let i=0;i<N;i++){const an=i/N*6.283-rot*(1+k*.3);g.drawImage(glyph((i+k*5+(t*9|0))%GL.length,k?'#57535a':'#e2dfda'),cx+Math.cos(an)*r-cc/2,cy+Math.sin(an)*r-cc/2,cc,cc)}}}
   // der Geist in der Mitte wird hineingezogen
   const gone=ease(clamp((q-.3)/.35));if(gone<1){g.save();g.translate(cx,cy);g.rotate(rot*(1+gone));const cp=Math.max(1,R0*.34/ROWS)*(1+go*.9)*(1-gone);mini(0,ROWS*cp/2,cp,1,a,DARK,false,true);g.restore()}
-  // Tonarm hebt ab
-  const arm=1-clamp(q*5);if(arm>0){const px=cx+Rm*.93,py=cy-Rm*.78-(1-arm)*H,tx=cx+Rm*(.6-.02*Math.sin(t*2)),ty=cy-Rm*.22-(1-arm)*H,z=Math.max(4,c*.5);g.fillStyle=DARK;
-    for(let i=0;i<=26;i++){const u=i/26;g.fillRect(px+(tx-px)*u-z/2,py+(ty-py)*u-z/2,z,z)}g.fillRect(px-z*2,py-z*2,z*4,z*4);g.fillRect(tx-z,ty-z,z*2.4,z*2)}}
+  // Tonarm: die Nadel steht auf der Spur, beim Weiterscrollen hebt er ab
+  const arm=1-clamp(q*5);if(arm>0){const lift=(1-arm)*H,z=Math.max(4,c*.5),px=cx+Rm*.93,py=cy-Rm*.78-lift,an=-.35,
+      tx=cx+Math.cos(an)*Rm*needle,ty=cy+Math.sin(an)*Rm*needle-lift;
+    g.fillStyle=g.strokeStyle=DARK;g.lineWidth=z;g.beginPath();g.moveTo(px,py);g.lineTo(tx,ty);g.stroke();g.fillRect(px-z*2,py-z*2,z*4,z*4);g.fillRect(tx-z,ty-z,z*2.4,z*2);
+    deckBits(cx,cy,Rm,rot,arm)}}
+// dezente Details vom Plattenspieler: Stroboskop-Punkte, Seite, Drehzahl, Pitch
+function deckBits(cx,cy,R,rot,al){g.save();g.globalAlpha=al*.75;g.fillStyle=DARK;g.strokeStyle=DARK;g.lineWidth=1;
+  for(let i=0;i<64;i++){const an=i/64*6.283+rot,d=i%4?2:3;g.fillRect(cx+Math.cos(an)*R*1.055-d/2,cy+Math.sin(an)*R*1.055-d/2,d,d)}
+  const f=Math.max(9,R*.068),L=cx-R*1.03,Rr=cx+R*1.03,T=cy-R*.96,B=cy+R*.98,fast=track>=0;g.font=f+'px GVCR,monospace';g.textBaseline='middle';g.textAlign='left';
+  g.fillText('SIDE '+(track>=2?'B':'A'),L,T);if(track>=0)g.fillText(['A1','A2','B1','B2'][track],L,T+f*1.3);
+  const bw=f*1.9;[['33',!fast],['45',fast]].forEach(([n,on],i)=>{const x=L+i*(bw+3);g.fillStyle=DARK;if(on){g.fillRect(x,B-f*.8,bw,f*1.6);g.fillStyle=LITE}else g.strokeRect(x+.5,B-f*.8+.5,bw,f*1.6);g.textAlign='center';g.fillText(n,x+bw/2,B+1)});
+  g.fillStyle=DARK;const h=R*.3,y0=B-h+f*.8,k=y0+h*(fast?.2:.5);g.fillRect(Rr-1,y0,1,h);for(let i=0;i<=4;i++)g.fillRect(Rr-5,y0+i*h/4,4,1);g.fillRect(Rr-6,k-2,12,5);
+  g.restore()}
 function world(a,k,t,q=0,dx=0,dy=0){g.fillStyle=LITE;g.fillRect(0,0,W,H);if(a<.01)return;
   const wide=W>800,cx=wide?W*.69:W/2,cy=wide?H*.575:H*.465;g.save();g.translate(cx+dx,cy+dy);g.scale(a,a);g.translate(-cx,-cy);record(a,t,q);g.restore()}
 // ---------- gefüllter Geist (auch klein als Begleiter) ----------
@@ -342,6 +365,7 @@ function draw(P,t){$('nowp').style.visibility=P>.6&&P<1.4?'hidden':'visible';
       B('#57535a',5,-3,12,1);B('#57535a',2,-2,3,1);B('#57535a',17,-2,3,1);B('#57535a',0,-1,2,1);B('#57535a',20,-1,2,1);B('#57535a',-1,0,1,6);B('#57535a',22,0,1,6);
       for(const i of [-3,22]){B('#3d3943',i,6,3,7);B('#86828a',i<0?i+2:i,7,1,5)}g.globalAlpha=1}
     if(away>0)blit(fgC,lerp(sx0,W/2,ease(clamp(z*1.5))),lerp(sy0,H/2,ease(clamp(z*1.5)))+z*H*.6,Math.pow(q,.8),sx0,sy0,away);
+    if(z<.05){g.fillStyle=DARK;for(const e of EYES){if(an.blink)g.fillRect(ox+e.x*s+an.lx*s,oy+(e.y+an.ly+3)*s,EW*s,s);else{eyePath(ox+an.lx*s,oy+an.ly*s,s,e);g.fill()}}}
     // Umkehrung: ein Pixelkreis wächst vom Geist aus, der Himmel wird weiß, der Geist dunkel
     if(inv>0){const c=Math.max(10,PX*4),top=lerp(H,-4*c,inv);
       // eine gerade Kante wandert von unten nach oben
@@ -550,7 +574,7 @@ function playGhost(t,a,fade=1,noGhost){const cy=stage.top+stage.h/2,cp=Math.max(
   notes.forEach((n,i)=>{const an=i/notes.length*6.283+t*.45,rx=Math.min(W/2-24,ROWS*cp*1.35),ry=Math.min(stage.h*.46,ROWS*cp*.62);g.globalAlpha=a*fade*(.55+.45*Math.sin(an));g.fillText(n,x+Math.cos(an)*rx,y+Math.sin(an)*ry)});g.globalAlpha=1}
 function drawPlay(u,t){ // u: 0 = gerade angekommen im Dunkeln, 1 = fertig
   g.fillStyle=DARK;g.fillRect(0,0,W,H);sky(still?0:t);
-  if(u<1){const s0=Math.max(13,Math.min(24,W*.04)),q0=.58,hole=Math.hypot(W,H)*.8*.72,cc=Math.max(10,Math.min(34,hole*.09)),rot=(still?0:t*.9)+q0*q0*22,ring=[];
+  if(u<1){const s0=Math.max(13,Math.min(24,W*.04)),q0=.58,hole=Math.hypot(W,H)*.8*.72,cc=Math.max(10,Math.min(34,hole*.09)),rot=(still?0:t*.55)+spinX+q0*q0*22,ring=[];
     // genau die Zeichen, die gerade in den Kreisen laufen
     for(let k=0;k<3;k++){const r=hole*(1-((q0*2.6+k/3)%1)),N=Math.min(60,Math.floor(6.283*r/(cc*1.3)));for(let i=0;i<N;i++)ring.push({a:i/N*6.283-rot*(1+k*.3),r,k,i})}
     const used=new Map(),n=targets.length;for(let i=0;i<n;i++){let j=Math.floor(i*ring.length/n);if(ring[j]&&!used.has(j))used.set(j,i)}
@@ -628,7 +652,9 @@ const plBtns=document.querySelectorAll('button.pl');plBtns.forEach(b=>{b.dataset
 document.addEventListener('pointerdown',e=>{if(e.target.closest('#play button,#dcv'))stopMedia()},true);
 $('nowp').onclick=stopMedia;
 // ---------- Tools, News, Ende ----------
-const glyphAt=(i,col,x,y,s)=>g.drawImage(glyph(((i%GL.length)+GL.length)%GL.length,col),x-s/2,y-s/2,s,s);
+const glyphAt=(i,col,x,y,s)=>{if(soft.a>.02){const m=g.getTransform(),o=shove((m.a*x+m.c*y+m.e)/D,(m.b*x+m.d*y+m.f)/D);
+    if(o){const n=.3*D/(m.a*m.a+m.b*m.b);x+=(m.a*o[0]+m.b*o[1])*n;y+=(m.c*o[0]+m.d*o[1])*n}}
+  g.drawImage(glyph(((i%GL.length)+GL.length)%GL.length,col),x-s/2,y-s/2,s,s)};
 let tool='PICK A TAPE',toolSpin=1,reel=0,lastT=0,mailUp=0;
 // Kassette in eigenen Koordinaten (1000 x 630), zur Laufzeit skaliert
 function cassette(cx,cy,sc,t,play){g.save();g.translate(cx,cy);g.scale(sc,sc);g.translate(-500,-315);
@@ -649,7 +675,7 @@ function cassette(cx,cy,sc,t,play){g.save();g.translate(cx,cy);g.scale(sc,sc);g.
     mini(500,262,7,t,play,DARK);g.globalAlpha=play;for(let j=0;j<3;j++)for(let i=0;i<9;i++){g.fillStyle='#57535a';g.fillRect(300+i*46,286+j*30,38,22);if(hsh(i,j)>.7){g.fillStyle='#b9b5b0';g.fillRect(300+i*46,286+j*30,38,22)}}
     g.fillStyle=LITE;g.font='30px GVCR,monospace';g.textAlign='left';g.fillText('PLAY',108,96);g.globalAlpha=1}
   g.restore()}
-const tapeSpot=()=>W>800?{x:W*.695,y:H*.56,w:Math.min(W*.48,H*.78)}:{x:W/2,y:H*.475,w:Math.min(W*.84,H*(H<640?.255:.3)/.63)};
+const tapeSpot=()=>W>800?{x:W*.695,y:H*.565,w:Math.min(W*.5,H*.8)}:{x:W/2,y:H*.498,w:Math.min(W*.86,H*(H<640?.27:.345)/.63)};
 // Geist hält etwas fest: er lugt hinten drüber, vorne die Hände
 function holder(cx,top,w,t,a){const cp=Math.max(2,Math.floor(w*.42/COLS));mini(cx,top+ROWS*cp*.38,cp,t,a,DARK)}
 // Hände: kommen hinter der Kassette von unten hoch, dann klappen die Finger über die Kante
@@ -733,12 +759,12 @@ function toNews(t,q){if(!rib)rib=newRib();g.fillStyle=LITE;g.fillRect(0,0,W,H);c
   const gone=ease(clamp((q-.13)/.36)),sc=p.w/1000*(1-gone*.6),cy=p.y-gone*H*.85,mouth={x:p.x,y:cy+292*sc};
   if(q>0&&q<.45)reel+=.2;
   if(q<.55){const w=1000*sc,top=cy-315*sc;holder(p.x,top,w,t,1);hands(p.x,top,w,1,false);cassette(p.x,cy,sc,t,0);hands(p.x,top,w,1,true)}
-  const len=ease(clamp(q/.42)),thick=ease(clamp((q-.28)/.34)),N=Math.floor(260*len);
-  if(N>1&&q<.64){g.strokeStyle=DARK;g.lineCap='round';g.lineJoin='round';g.lineWidth=7+thick*thick*Math.max(W,H)*.34;g.beginPath();
+  const base=Math.max(22,p.w*(W>800?.052:.085)),len=ease(clamp(q/.42)),thick=ease(clamp((q-.28)/.34)),N=Math.floor(260*len);
+  if(N>1&&q<.64){g.strokeStyle=DARK;g.lineCap='round';g.lineJoin='round';g.lineWidth=base+thick*thick*Math.max(W,H)*.34;g.beginPath();
     for(let i=0;i<=N;i++){const [x,y]=ribPoint(i/260,mouth,0,t);i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();
 }
   const dark=ease(clamp((q-.52)/.12));if(dark>0){g.globalAlpha=dark;g.fillStyle=DARK;g.fillRect(0,0,W,H);g.globalAlpha=1}
-  const size=Math.max(9,7+thick*26);
+  const size=base*.55+thick*(33-base*.55);
   if(q<.48){for(let i=4;i<N;i+=2){const [x,y]=ribPoint(i/260,mouth,0,t);glyphAt(i+(t*3|0),'#b9b5b0',x,y,size)}}
   else envelope(t,clamp((q-.64)/.36),true,{p:mouth,gone:0,q,size});}
 function nightSky(t){world0(still?0:t);g.imageSmoothingEnabled=false;g.drawImage(bgC,0,0,bw*PX,bh*PX);g.imageSmoothingEnabled=true}
@@ -783,36 +809,92 @@ $('legalgo').onclick=()=>$('legal').showModal();
 // ---------- Klick-Geister und 8-Bit-Kling ----------
 const fx=$('fx'),f=fx.getContext('2d'),bits=[];let run=0,lastRoot=-1;
 const ART=['..#####..','.#######.','#########','#..###..#','#..###..#','#########','#########','#########'],LEGS=['##.###.##','.###.###.'];
-// Zeiger: ein kleines Pixel-Quadrat, über allem Anklickbaren wird es zum kleinen Geist
+// Zeiger wie in V2: zwei Pixel-Augen; über allem Anklickbaren wird er zum kleinen Geist
+const cur={x:-999,y:-999,tx:-999,ty:-999,a:0,sp:0,on:false},EYE=['..###..','.#####.','#######','#######','#######','#######','#######','.#####.','..###..'];
+const eyeEl=$('eyes'),ex=eyeEl.getContext('2d');
+addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'){cur.on=false;return}if(!e.clientX&&!e.clientY)return;cur.tx=e.clientX;cur.ty=e.clientY;if(!cur.on&&cur.a<.05){cur.x=cur.tx;cur.y=cur.ty}
+  cur.on=!e.target.closest('a,button,#logo,input,iframe,dialog,#dcv,label')},{passive:true});
+addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')cur.on=false},{passive:true});
+document.documentElement.addEventListener('mouseleave',()=>cur.on=false);
+addEventListener('blur',()=>cur.on=false);
+const soft={x:-999,y:-999,a:0};
+let winkAt=-1e9,winkSide=1;
+function cursorStep(t){if(soft.a<.02){soft.x=cur.tx;soft.y=cur.ty}soft.x+=(cur.tx-soft.x)*.08;soft.y+=(cur.ty-soft.y)*.08;soft.a+=((cur.on?1:0)-soft.a)*.05;const ox=cur.x,oy=cur.y;cur.x+=(cur.tx-cur.x)*.3;cur.y+=(cur.ty-cur.y)*.3;cur.a+=((cur.on?1:0)-cur.a)*.25;
+  const v=Math.hypot(cur.x-ox,cur.y-oy);cur.sp+=(v-cur.sp)*(v>cur.sp?.3:.07);
+  const show=cur.on&&cur.a>.05;eyeEl.style.display=show?'block':'none';if(!show)return;
+  eyeEl.style.transform='translate('+(cur.x-60)+'px,'+(cur.y-40)+'px)';ex.clearRect(0,0,120,80);ex.fillStyle='#fff';
+  const w=(performance.now()-winkAt)/650,wk=w<1,hop=wk?Math.round(Math.sin(w*3.1416)*3):0,lid=!wk?1:w<.28?1-ease(w/.28):w<.66?0:ease((w-.66)/.34),r=1,p=1,bl=still||(t%4.7)>.13?1:.15;
+  for(const side of [-1,1]){const shut=wk&&side===winkSide,h=shut?Math.max(.15,lid):bl,x0=Math.round(60+side*(r*.8+4)-3.5*p),y0=Math.round(40-4.5*p*h)-hop;
+    if(shut&&lid<.3){[[2,0],[3,0],[4,0],[1,1],[5,1],[0,2],[6,2]].forEach(([i,j])=>ex.fillRect(x0+i,39+j-hop,1,2));continue}
+    EYE.forEach((row,j)=>{for(let i=0;i<7;i++)if(row[i]==='#')ex.fillRect(x0+i*p,y0+Math.round(j*p*h),p,Math.ceil(p*h))})}}
+// ASCII macht dem Zeiger Platz: liefert die Verschiebung in Bildschirm-Pixeln
+function shove(x,y){if(soft.a<.02)return null;const dx=x-soft.x,dy=y-soft.y,R=90,d2=dx*dx+dy*dy;if(d2>=R*R)return null;const d=Math.sqrt(d2)||1,u=1-d/R,k=13*u*u*(3-2*u)*Math.min(1,d/30)*soft.a/d;return[dx*k,dy*k]}
 {const draw=rects=>{const c=document.createElement('canvas');c.width=c.height=24;const x=c.getContext('2d');
     x.fillStyle='#09070a';rects.forEach(([a,b,w,h])=>x.fillRect(a-2,b-2,w+4,h+4));x.fillStyle='#f4f2ee';rects.forEach(r=>x.fillRect(...r));return c.toDataURL()};
-  const dot=draw([[9,9,6,6]]),gst=(legs,lift)=>{const r=[];[...ART,LEGS[legs]].forEach((row,j)=>[...row].forEach((ch,i)=>{if(ch==='#')r.push([3+i*2,3+j*2-lift,2,2])}));return draw(r)};
+  const gst=(legs,lift)=>{const r=[];[...ART,LEGS[legs]].forEach((row,j)=>[...row].forEach((ch,i)=>{if(ch==='#')r.push([3+i*2,3+j*2-lift,2,2])}));return draw(r)};
   const st=document.createElement('style'),sel=['a[href]','button','#logo','summary','label'];
-  st.textContent='*{cursor:url('+dot+') 12 12,default!important}input{cursor:text!important}'+sel.join(',')+','+sel.map(a=>a+' *').join(',')+'{cursor:url('+gst(0,0)+') 12 12,pointer!important}'+
-    sel.map(a=>a+':active').join(',')+'{cursor:url('+gst(1,2)+') 12 12,pointer!important}';
+  st.textContent='*{cursor:none!important}input{cursor:text!important}#dcv{cursor:crosshair!important}'+sel.join(',')+','+sel.map(a=>a+' *').join(',')+'{cursor:url('+gst(0,0)+') 12 12,pointer!important}'+
+    sel.map(a=>a+':active').join(',')+'{cursor:url('+gst(1,2)+') 12 12,pointer!important}dialog,dialog :not(button){cursor:default!important}';
   document.head.appendChild(st)}
-function burst(x,y){if(still)return;fx.style.display='block';const d=Math.min(devicePixelRatio||1,1.5);fx.width=Math.round(innerWidth*d);fx.height=Math.round(innerHeight*d);
-  const up=y<130?1:-1,gh=(x,y,px,vx,vy,delay)=>bits.push({ghost:true,x,y,px,vx,vy,age:-delay,ph:Math.random()*6,gone:Array.from({length:81},Math.random)});
-  gh(x,y,5,0,up*1.5,0);gh(x-24,y+4,2,-1.5,up*.9,3);gh(x+24,y+4,2,1.5,up*1.1,6);
-  for(let i=0;i<22;i++){const a=i/22*6.283,v=3+Math.random()*4;bits.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,age:0,px:Math.random()<.3?8:4})}
+let lastFx=-1;
+const add=(life,draw,delay=0)=>bits.push({age:-delay,life,draw});
+// ein Pixel-Geist (9 x 9 Felder der Größe p), löst sich mit fade auf
+function pg(x,y,p,age,fade=0,seed=0){const rows=[...ART,LEGS[age>>3&1]],ox=Math.round(x-4.5*p),oy=Math.round(y-4.5*p);
+  rows.forEach((row,r)=>{for(let c=0;c<9;c++){const h=hsh(r*9+c,seed);if(row[c]==='#'&&h>=fade)f.fillRect(ox+c*p,oy+r*p-fade*p*h*4,p,p)}})}
+const FX=[
+  // 0 drei Geister und Funken
+  (x,y,r,up)=>{for(const [dx,p,vx,vy,d] of [[0,5,0,1.5,0],[-24,2,-1.5,.9,3],[24,2,1.5,1.1,6]]){const sd=Math.random()*99;
+      add(56,a=>pg(x+dx+vx*a*.8+Math.sin(a*.18+sd)*p*1.4,y+up*vy*a*.8,p,a,Math.max(0,(a-30)/26),sd),d)}
+    for(let i=0;i<6;i++){const an=i/6*6.283,v=3+Math.random()*4,z=Math.random()<.3?8:4;add(22,a=>{const k=(1-Math.pow(.88,a))/.12*v,s=a>15?z/2:z;f.fillRect(Math.round((x+Math.cos(an)*k)/4)*4,Math.round((y+Math.sin(an)*k)/4)*4,s,s)})}},
+  // 1 einer lugt über die Kante und taucht wieder ab
+  (x,y,r)=>{const top=r.top,px=Math.max(r.left+30,Math.min(r.right-30,x));
+    add(70,a=>{const up=ease(clamp(Math.min(a/14,(70-a)/14)));f.save();f.beginPath();f.rect(0,0,innerWidth,top+1);f.clip();
+      pg(px+(a>24&&a<52?Math.round(Math.sin((a-24)/28*6.283))*5:0),top+26-up*46,5,a);f.restore()})},
+  // 2 einer fliegt durch die Zeile und zieht eine Spur
+  (x,y,r)=>{const dir=Math.random()<.5?1:-1,my=r.top+r.height/2,x0=dir>0?r.left-30:r.right+30,len=r.width+60;
+    add(48,a=>{const u=a/48,px=x0+dir*len*ease(u),py=my+Math.sin(u*12)*9;pg(px,py,3,a,Math.max(0,(u-.8)*5));
+      for(let i=1;i<9;i++){const v=Math.max(0,u-i*.035),z=Math.max(1,6-i*.6)|0;f.fillRect(x0+dir*len*ease(v),my+Math.sin(v*12)*9+8,z,z)}})},
+  // 3 zwei große Augen gehen auf, schauen, blinzeln
+  (x,y,r,up)=>{const cy=y+up*46;add(66,a=>{const o=clamp(Math.min(a/8,(66-a)/8))*(a>38&&a<44?.15:1),lx=a<22?0:a<34?-1:a<52?1:0,p=5;
+      for(const s of [-1,1])EYE.forEach((row,j)=>{for(let i=0;i<7;i++){if(row[i]!=='#')continue;const pupil=Math.abs(i-3-lx)<=1&&Math.abs(j-4)<=1;if(!pupil)f.fillRect(x+s*24-3.5*p+i*p,cy+(j-4.5)*p*o,p,Math.ceil(p*o))}})})},
+  // 4 Zeichen spritzen hoch und fallen
+  (x,y)=>{for(let i=0;i<12;i++){const vx=(Math.random()-.5)*7,vy=-4-Math.random()*6,ch=GL[Math.random()*GL.length|0],s=12+Math.random()*14;
+      add(46,a=>{f.font=s+'px GVCR,monospace';f.textAlign='center';if(a<40)f.fillText(ch,x+vx*a,y+vy*a+.42*a*a)},i%4)}},
+  // 5 Geisterreigen
+  (x,y)=>{for(let i=0;i<8;i++)add(50,a=>{const an=i/8*6.283+a*.09,rad=16+ease(clamp(a/22))*52;pg(x+Math.cos(an)*rad*1.3,y+Math.sin(an)*rad*.7,2,a,Math.max(0,(a-34)/16),i)})},
+  // 6 BOO!
+  (x,y,r,up)=>{add(52,a=>{const k=ease(clamp(a/10));pg(x,y+up*(20+k*24),4,a,Math.max(0,(a-38)/14));
+      f.font=Math.round(14+k*14)+'px GVCR,monospace';f.textAlign='center';if(a>8&&a<44)f.fillText('BOO!',x,y+up*(72+k*14))})}];
+function burst(x,y,r){if(still)return;fx.style.mixBlendMode='';fx.style.display='block';const d=Math.min(devicePixelRatio||1,1.5);fx.width=Math.round(innerWidth*d);fx.height=Math.round(innerHeight*d);
+  let k;do{k=Math.random()*FX.length|0}while(k===lastFx);lastFx=k;bits.length=0;FX[k](x,y,r,y<150?1:-1);
   if(!run)run=requestAnimationFrame(drawFx)}
-function drawFx(){const d=fx.width/innerWidth;f.setTransform(d,0,0,d,0,0);f.clearRect(0,0,innerWidth,innerHeight);f.fillStyle='#ece9e4';
-  for(let i=bits.length-1;i>=0;i--){const b=bits[i];b.age++;if(b.age<0)continue;if(b.age>(b.ghost?60:22)){bits.splice(i,1);continue}
-    b.x+=b.vx;b.y+=b.vy;
-    if(!b.ghost){b.vx*=.88;b.vy*=.88;const z=b.age>15?b.px/2:b.px;f.fillRect(Math.round(b.x/4)*4,Math.round(b.y/4)*4,z,z);continue}
-    b.vx*=.95;const p=b.px,fade=Math.max(0,(b.age-32)/28),jit=b.age<6?(Math.random()-.5)*p*2:0,ox=Math.round(b.x+Math.sin(b.age*.18+b.ph)*p*1.4-4.5*p),oy=Math.round(b.y-4.5*p),rows=[...ART,LEGS[b.age>>3&1]];
-    rows.forEach((row,r)=>{for(let c=0;c<9;c++)if(row[c]==='#'&&b.gone[r*9+c]>=fade)f.fillRect(ox+c*p+(r%3===0?jit:0),oy+r*p-fade*p*(b.gone[r*9+c]*4),p,p)})}
+function drawFx(){const d=fx.width/innerWidth;f.setTransform(d,0,0,d,0,0);f.clearRect(0,0,innerWidth,innerHeight);f.fillStyle='#ece9e4';f.textBaseline='middle';
+  for(let i=bits.length-1;i>=0;i--){const b=bits[i];if((b.age+=.4)<0)continue;if(b.age>b.life){bits.splice(i,1);continue}b.draw(b.age)}
   run=bits.length?requestAnimationFrame(drawFx):0;if(!run)fx.style.display='none'}
 function chirp(){if(media)return;audio();const t=ac.currentTime+.01,o=ac.createOscillator(),v=ac.createGain();o.type='square';
   const sc=MODES[gen.key.mode];let k;do{k=Math.random()*10|0}while(k===lastRoot);lastRoot=k;
   const root=67+((gen.key.tonic-7+12)%12)+sc[k%7]+12*(k/7|0),fig=[[0,7,12,19],[19,12,7,0],[0,12,7,19],[0,5,12,17]][Math.random()*4|0];
   fig.forEach((n,i)=>o.frequency.setValueAtTime(hz(root+n),t+i*.04));v.gain.setValueAtTime(.05,t);v.gain.exponentialRampToValueAtTime(.001,t+.24);o.connect(v);v.connect(master);o.start(t);o.stop(t+.26)}
-const POP='header button,#logo,#tiles a,#tiles button,#tlist button,#again,#mailgo';let mouse=false;
-const pop=(el,e)=>{const r=el.getBoundingClientRect(),key=!e.clientX&&!e.clientY;burst(key?r.left+r.width/2:e.clientX,key?r.top+r.height/2:e.clientY)};
-// Maus: Geister beim Drüberfahren; Finger und Tastatur: beim Antippen
-addEventListener('pointerdown',e=>{mouse=e.pointerType==='mouse'},true);
-addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;const el=e.target.closest(POP);if(el&&!el.disabled&&!el.contains(e.relatedTarget))pop(el,e)});
-addEventListener('click',e=>{const el=e.target.closest(POP);if(!el||el.disabled)return;if(!mouse||!e.detail)pop(el,e);chirp()});
+// Klick ins Leere: die Augen zwinkern. Fünfmal schnell hintereinander: Geisterschwarm
+let taps=0,lastTap=0;
+const SPR=new Map();
+function sprite3d(cp,ph){const k=cp*10+ph;if(SPR.has(k))return SPR.get(k);
+  const c=document.createElement('canvas');c.width=(COLS+2)*cp;c.height=(ROWS+2)*cp;const x=c.getContext('2d');
+  const cells=CELLS.filter(q=>{if(q.j>=ROWS-3){const m=(q.i+1+ph)%6,d=ROWS-1-q.j;if((d===0&&(m<1||m>3))||(d===1&&m<1))return false}return true});
+  x.fillStyle=DARK;for(const q of cells)x.fillRect(q.i*cp,q.j*cp,cp*3,cp*3);
+  for(const q of cells){x.fillStyle=EYES.some(e=>inEye(q.i,q.j,e))?DARK:'#ffffff';x.fillRect((q.i+1)*cp,(q.j+1)*cp,cp,cp)}
+  SPR.set(k,c);return c}
+function swarm(){if(still)return;fx.style.display='block';fx.style.mixBlendMode='normal';const d=Math.min(devicePixelRatio||1,1.5),w=innerWidth,h=innerHeight;fx.width=Math.round(w*d);fx.height=Math.round(h*d);bits.length=0;
+  const n=w>800?22:12;for(let i=0;i<n;i++){const x=(i+.2+Math.random()*.6)/n*w,cp=w>800&&Math.random()<.4?2:1,sd=Math.random()*99,life=75+Math.random()*25,H0=(ROWS+2)*cp;
+    add(life,a=>{const u=a/life,c=sprite3d(cp,((a*.45+sd)|0)%6);f.imageSmoothingEnabled=false;f.globalAlpha=1-clamp((u-.8)*5);
+      f.drawImage(c,Math.round(x-c.width/2+Math.sin(a*.09+sd)*cp*7),Math.round(h+10-(h+H0+20)*u));f.globalAlpha=1},Math.random()*22)}
+  if(!run)run=requestAnimationFrame(drawFx)}
+addEventListener('click',e=>{if(!e.detail||e.target.closest('a,button,#logo,input,iframe,dialog,#dcv,label,#player,#draw'))return;
+  const n=performance.now();taps=n-lastTap<600?taps+1:1;lastTap=n;winkAt=n;winkSide=Math.random()<.5?-1:1;if(taps===5){taps=0;swarm();chirp()}});
+const POP='header button,#logo,#tiles a,#tiles button,#tlist button,#again,#mailgo';
+const pop=(el,e)=>{const r=el.getBoundingClientRect(),key=!e.clientX&&!e.clientY;burst(key?r.left+r.width/2:e.clientX,key?r.top+r.height/2:e.clientY,r)};
+// Geister nur beim Klicken oder Antippen
+addEventListener('click',e=>{const el=e.target.closest(POP);if(!el||el.disabled)return;pop(el,e);chirp()});
 // Position aus den echten Stationen (am Handy sind die Höhen krumm), knapp daneben zählt als angekommen
 function target(){if(typing)return 4;const y=scrollY,T=[0,1,2,3,4,5].map(i=>$('s'+i).offsetTop);let i=0;while(i<4&&y>=T[i+1])i++;
   const v=clamp(i+(y-T[i])/Math.max(1,T[i+1]-T[i]),0,5),r=Math.round(v);return Math.abs(v-r)<.03?r:v}
@@ -821,7 +903,7 @@ function loop(ms){requestAnimationFrame(loop);const dt=prev?Math.min(.1,(ms-prev
   // bei News kurz anhalten, bis der Geist draußen bzw. wieder im Brief ist
   if(!still){if(Math.abs(shown-4)<1e-4||(was<4&&shown>4)||(was>4&&shown<4))shown=4;
     if(was===4&&((goal>4&&mailT<MAIL_END)||(goal<4&&mailT>0)))shown=4}
-  mailClock(dt,goal);if(Math.abs(was-2)<=.2&&Math.abs(shown-2)>.2)leavePlay();mx+=(tmx-mx)*.06;my+=(tmy-my)*.06;draw(shown,ms/1000)}
+  mailClock(dt,goal);if(Math.abs(was-2)<=.2&&Math.abs(shown-2)>.2)leavePlay();mx+=(tmx-mx)*.06;my+=(tmy-my)*.06;cursorStep(ms/1000);deckStep(dt);draw(shown,ms/1000)}
 function go(n,jump){const d=n-shown;if(jump)shown=n;else if(Math.abs(d)>1.05)shown=n-Math.sign(d);
   if(Math.abs(n-2)>.1&&ac)leavePlay();scrollTo({top:$('s'+n).offsetTop,behavior:'instant'})}
 $('logo').style.cursor='pointer';$('logo').onclick=()=>go(0);
