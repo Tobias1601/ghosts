@@ -36,6 +36,7 @@ header.lit nav button:hover,header.lit nav button:focus-visible,header.lit #logo
 .row button.pl.on{background:#09070a;color:#d8d6d2}
 #player{position:absolute;left:0;bottom:100%;width:100%;margin-bottom:8px}#player[hidden]{display:none}
 #player iframe,#player .ph{display:block;width:100%;border:0;background:#09070a}#player.sp iframe,#player.sp .ph{height:80px}#player.yt{width:min(100%,356px);left:auto;right:0}#player.yt iframe,#player.yt .ph{height:200px}button.ph{font:inherit;cursor:pointer;width:100%}
+#unmute{display:block;width:100%;margin-top:4px;padding:11px;border:0;background:#09070a;color:#ece9e4;font:inherit;font-size:12px;letter-spacing:.12em;cursor:pointer;pointer-events:auto}
 @media(max-width:800px){#music.open h2{visibility:hidden}#music.open #player{position:fixed;top:54px;bottom:auto;margin:0;left:var(--pad);right:var(--pad);width:auto}#music.open #player.yt{left:var(--pad);margin:0 auto}}
 #player .ph{color:#d8d6d2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;letter-spacing:.1em}.ph small{font:inherit;font-size:10px;opacity:.6}
 #nowp{position:fixed;top:50px;right:var(--pad);z-index:6;font:inherit;font-size:11px;letter-spacing:.12em;padding:4px 8px;background:#09070a;color:#d8d6d2;border:1px solid #57535a}#nowp[hidden]{display:none}
@@ -696,14 +697,21 @@ let media='';
 const preview=!location.hostname||/claude|anthropic/.test(location.hostname);
 // ctl: Fernbedienung des offenen Players, isOn: läuft gerade wirklich
 let ctl=null,isOn=false,resume=false;
-let userOff=false,tried=false,dwell=0,onAt=0,ytPos=0;
+let userOff=false,tried=false,dwell=0,onAt=0,ytPos=0,muted=false;
+try{ytPos=+localStorage.getItem('ghostsAmbientAt')||0}catch(e){}
+function keepPos(){try{localStorage.setItem('ghostsAmbientAt',String(Math.floor(ytPos)))}catch(e){}}
+setInterval(()=>{if(media!=='yt'||!ctl||!ctl.pos)return;if(muted&&ctl.muted&&ctl.muted()===false)soundNote(false);if(isOn&&!muted){const t=ctl.pos();if(t>0){ytPos=t;keepPos()}}},1000);
+// Ton erst nach einem Klick: bis dahin läuft das Video stumm
+function soundNote(v){muted=v;const old=$('unmute');if(old)old.remove();if(!v)return;const b=document.createElement('button');b.type='button';b.id='unmute';b.textContent='♪ TAP FOR SOUND';$('player').appendChild(b)}
+for(const t of ['click','touchend','keydown'])addEventListener(t,e=>{if(!muted||!ctl||!ctl.unmute||navigator.userActivation?.isActive===false)return;
+  if(e.target.closest?.('header,#play'))return;onAt=performance.now();ctl.unmute(Math.floor(ytPos));soundNote(false)},true);
 function mediaWatch(dt){
   if(Math.abs(shown-1)<.1&&target()===1){dwell+=dt;if(dwell>.6&&!tried){tried=true;if(!media&&!userOff&&!drOn&&!dOn)openMedia('yt')}}
   else{dwell=0;if(Math.abs(shown-1)>.55){tried=false;if(media==='yt'||(media&&shown>1.55))stopMedia()}}}
 function closeIfPaused(){setTimeout(()=>{if(media!=='yt'||isOn||tt.held||document.hidden||!ctl)return;const st=ctl.state();if(st!==2&&st!==0)return;userOff=true;stopMedia()},600)}
 const APIS={};
 function api(src,ready){return APIS[src]||=new Promise((ok,no)=>{ready(ok);const t=document.createElement('script');t.src=src;t.async=true;t.onerror=()=>{delete APIS[src];no()};document.head.appendChild(t)})}
-function stopMedia(){if(!media)return;$('music').classList.remove('open');media='';isOn=false;if(ctl&&ctl.pos){const t=ctl.pos();if(t!=null)ytPos=ctl.state()===0?0:t}if(ctl&&ctl.kill)ctl.kill();ctl=null;$('player').innerHTML='';$('player').hidden=true;$('nowp').hidden=true;plBtns.forEach(b=>{b.classList.remove('on');b.textContent=b.dataset.l})}
+function stopMedia(){if(!media)return;$('music').classList.remove('open');media='';isOn=false;if(ctl&&ctl.pos){const t=ctl.pos();if(t!=null){ytPos=ctl.state()===0?0:t;keepPos()}}muted=false;if(ctl&&ctl.kill)ctl.kill();ctl=null;$('player').innerHTML='';$('player').hidden=true;$('nowp').hidden=true;plBtns.forEach(b=>{b.classList.remove('on');b.textContent=b.dataset.l})}
 function setOn(k,v){if(media!==k)return;const was=isOn;isOn=v;if(v&&!was)onAt=performance.now();if(k==='yt'&&was&&!v&&performance.now()-onAt>1200)closeIfPaused();if(v){resume=false;if(!tt.on){tt.on=true;ttUI()}}}
 function openMedia(k){const same=media===k;if(k==='yt')userOff=same;stopMedia();$('music').classList.toggle('open',!same);if(same)return;drStop();drawStop();arpStop();release(.3);media=k;
   const p=$('player'),[title,src]=PL[k];p.className=k;p.hidden=false;$('nowp').hidden=false;
@@ -714,8 +722,9 @@ function openMedia(k){const same=media===k;if(k==='yt')userOff=same;stopMedia();
   else{p.innerHTML='<div></div>';const el=p.firstChild,plain=()=>{if(media===k)p.innerHTML='<iframe title="'+title+'" src="'+src+(k==='yt'?'?autoplay=1&start='+Math.floor(ytPos):'')+'" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>'};
     if(k==='yt')api('https://www.youtube.com/iframe_api',ok=>window.onYouTubeIframeAPIReady=ok).then(()=>{if(media!==k||!el.isConnected)return;
         const y=new YT.Player(el,{videoId:'fq28PksHXZc',host:'https://www.youtube-nocookie.com',width:'100%',height:'200',playerVars:{autoplay:1,playsinline:1,rel:0,start:Math.floor(ytPos)},events:{
-          onReady:()=>{if(media!==k)return;if(tt.speed===33)y.setPlaybackRate(.75);y.playVideo()},onStateChange:e=>setOn(k,e.data===1||e.data===3&&isOn)}});
-        ctl={state:()=>y.getPlayerState?.(),pos:()=>y.getCurrentTime?.(),play:()=>y.playVideo?.(),pause:()=>y.pauseVideo?.(),rate:r=>y.setPlaybackRate?.(r),kill:()=>y.destroy?.()}},plain);
+          onReady:()=>{if(media!==k)return;if(tt.speed===33)y.setPlaybackRate(.75);y.playVideo();
+            setTimeout(()=>{if(media!==k||navigator.userActivation?.hasBeenActive)return;const st=y.getPlayerState?.();if(st===-1||st===5||st===2){y.mute();soundNote(true);y.playVideo()}},1500)},onStateChange:e=>setOn(k,e.data===1||e.data===3&&isOn)}});
+        ctl={state:()=>y.getPlayerState?.(),pos:()=>muted?null:y.getCurrentTime?.(),muted:()=>y.isMuted?.(),unmute:t=>{y.unMute();y.seekTo(t,true);y.playVideo()},play:()=>y.playVideo?.(),pause:()=>y.pauseVideo?.(),rate:r=>y.setPlaybackRate?.(r),kill:()=>y.destroy?.()}},plain);
     else api('https://open.spotify.com/embed/iframe-api/v1',ok=>window.onSpotifyIframeApiReady=ok).then(IF=>{if(media!==k||!el.isConnected)return;
         IF.createController(el,{uri:'spotify:artist:5SjJtnqcr2h1sGocLdOObR',width:'100%',height:80},c=>{if(media!==k){c.destroy?.();return}
           c.addListener('ready',()=>{if(media===k)c.play()});c.addListener('playback_update',e=>setOn(k,!e.data.isPaused));ctl={play:()=>c.resume(),pause:()=>c.pause(),kill:()=>c.destroy?.()}})},plain)}
