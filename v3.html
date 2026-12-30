@@ -21,7 +21,7 @@ header button,#logo{padding:4px 7px!important;margin:-4px -7px}
 @media(hover:hover){header nav button:hover,header nav button:focus-visible,#logo:hover{opacity:1;background:#e1dddc;color:#09070a}
 header.lit nav button:hover,header.lit nav button:focus-visible,header.lit #logo:hover{background:#09070a;color:#e1dddc}}
 #title{mix-blend-mode:difference;position:fixed;left:0;right:0;top:max(66px,9vh);text-align:center;font-size:min(25vw,23vh);line-height:1;font-weight:400;transform-origin:50% 60%;pointer-events:none;z-index:2;will-change:transform,opacity}
-#hint{position:fixed;left:0;right:0;bottom:22px;text-align:center;font-size:13px;letter-spacing:.3em;z-index:2}
+#hint{position:fixed;left:0;right:0;bottom:22px;text-align:center;font-size:13px;letter-spacing:.3em;z-index:2;pointer-events:none;user-select:none;-webkit-user-select:none}
 #music{position:fixed;left:var(--pad);right:var(--pad);top:64px;bottom:max(16px,3vh);color:#09070a;z-index:2;visibility:hidden;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
 #music h2,#play h2{font-size:min(17vw,12vh);line-height:1;font-weight:400}
 #tiles{display:flex;flex-direction:column;pointer-events:auto}
@@ -672,17 +672,20 @@ $('dgo').onclick=()=>dOn?drawStop():drawStart();
 $('dwipe').onclick=()=>{grid.forEach(r=>r.fill(false));drawStop()};
 $('ddice').onclick=()=>{grid.forEach(r=>r.fill(false));let r=2+(Math.random()*4|0);for(let c=0;c<DC;c+=Math.random()<.3?1:2){r=Math.max(0,Math.min(DRW-1,r+[-2,-1,-1,0,1,1,2][Math.random()*7|0]));grid[r][c]=true}drawStart()};
 // seitlich wischen: überall im Play-Teil; über Akkorden und Raster nur ein schneller Wisch
-{let sx=null,sy=0,t0=0,max=0,keep=null,was=false,sum=0,last=0,used=false;
-  const down=(x,y,e)=>{sx=null;if(Math.abs(shown-2)>=.2||e.target.closest('.bar,.dbar,#book,header'))return;sx=x;sy=y;t0=performance.now();
+{let skip=0,sx=null,sy=0,t0=0,max=0,keep=null,was=false,sum=0,last=0,used=false;
+  const down=(x,y,e)=>{sx=null;if(Math.abs(shown-2)>=.2||e.target.closest('#book,header'))return;sx=x;sy=y;t0=performance.now();
     max=e.target.closest('#dcv')?420:e.target.closest('#chords,#dgrid')?600:1e9;if(!e.target.closest('#dcv'))keep=null},
   up=(x,y)=>{if(sx!==null&&Math.abs(x-sx)>50&&Math.abs(x-sx)>Math.abs(y-sy)*1.4&&performance.now()-t0<max){const n=x<sx?1:0;
-      if(n!==room){if(keep){keep.forEach((r,i)=>r.forEach((v,c)=>grid[i][c]=v));if(!was)drawStop()}setRoom(n)}}sx=null};
+      if(n!==room){skip=performance.now()+80;if(keep){keep.forEach((r,i)=>r.forEach((v,c)=>grid[i][c]=v));if(!was)drawStop()}setRoom(n)}}sx=null};
   // Stand vor dem ersten gemalten Punkt merken (pointerdown kommt vor touchstart)
   addEventListener('pointerdown',e=>{if(e.target.closest('#dcv')){keep=grid.map(r=>r.slice());was=dOn}},true);
   addEventListener('touchstart',e=>down(e.touches[0].clientX,e.touches[0].clientY,e),{passive:true,capture:true});
   addEventListener('touchend',e=>up(e.changedTouches[0].clientX,e.changedTouches[0].clientY),{passive:true,capture:true});
   addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')down(e.clientX,e.clientY,e)},true);
   addEventListener('pointerup',e=>{if(e.pointerType==='mouse')up(e.clientX,e.clientY)},true);
+  for(const t of ['selectstart','dragstart'])addEventListener(t,e=>{if(Math.abs(shown-2)<.2&&!document.activeElement?.matches?.('input'))e.preventDefault()});
+  // ein Wisch über eine Taste darf sie nicht auch noch drücken
+  addEventListener('click',e=>{if(performance.now()<skip){e.stopPropagation();e.preventDefault()}},true);
   // zwei Finger seitlich am Trackpad: kleine Schritte zusammenzählen, pro Geste einmal wechseln
   addEventListener('wheel',e=>{if(Math.abs(shown-2)>=.2||Math.abs(e.deltaX)<=Math.abs(e.deltaY))return;e.preventDefault();
     const now=performance.now();if(now-last>180){sum=0;used=false}last=now;sum+=e.deltaX;if(!used&&Math.abs(sum)>40){used=true;setRoom(sum>0?1:0)}},{passive:false})}
@@ -693,25 +696,26 @@ let media='';
 const preview=!location.hostname||/claude|anthropic/.test(location.hostname);
 // ctl: Fernbedienung des offenen Players, isOn: läuft gerade wirklich
 let ctl=null,isOn=false,resume=false;
-let userOff=false,tried=false,dwell=0,onAt=0;
+let userOff=false,tried=false,dwell=0,onAt=0,ytPos=0;
 function mediaWatch(dt){
   if(Math.abs(shown-1)<.1&&target()===1){dwell+=dt;if(dwell>.6&&!tried){tried=true;if(!media&&!userOff&&!drOn&&!dOn)openMedia('yt')}}
   else{dwell=0;if(Math.abs(shown-1)>.55){tried=false;if(media==='yt'||(media&&shown>1.55))stopMedia()}}}
 function closeIfPaused(){setTimeout(()=>{if(media!=='yt'||isOn||tt.held||document.hidden||!ctl)return;const st=ctl.state();if(st!==2&&st!==0)return;userOff=true;stopMedia()},600)}
 const APIS={};
 function api(src,ready){return APIS[src]||=new Promise((ok,no)=>{ready(ok);const t=document.createElement('script');t.src=src;t.async=true;t.onerror=()=>{delete APIS[src];no()};document.head.appendChild(t)})}
-function stopMedia(){if(!media)return;$('music').classList.remove('open');media='';isOn=false;if(ctl&&ctl.kill)ctl.kill();ctl=null;$('player').innerHTML='';$('player').hidden=true;$('nowp').hidden=true;plBtns.forEach(b=>{b.classList.remove('on');b.textContent=b.dataset.l})}
+function stopMedia(){if(!media)return;$('music').classList.remove('open');media='';isOn=false;if(ctl&&ctl.pos){const t=ctl.pos();if(t!=null)ytPos=ctl.state()===0?0:t}if(ctl&&ctl.kill)ctl.kill();ctl=null;$('player').innerHTML='';$('player').hidden=true;$('nowp').hidden=true;plBtns.forEach(b=>{b.classList.remove('on');b.textContent=b.dataset.l})}
 function setOn(k,v){if(media!==k)return;const was=isOn;isOn=v;if(v&&!was)onAt=performance.now();if(k==='yt'&&was&&!v&&performance.now()-onAt>1200)closeIfPaused();if(v){resume=false;if(!tt.on){tt.on=true;ttUI()}}}
 function openMedia(k){const same=media===k;if(k==='yt')userOff=same;stopMedia();$('music').classList.toggle('open',!same);if(same)return;drStop();drawStop();arpStop();release(.3);media=k;
   const p=$('player'),[title,src]=PL[k];p.className=k;p.hidden=false;$('nowp').hidden=false;
   if(preview){ // Vorschau: Platzhalter, Antippen spielt „Play“ und „Pause“ vor
     p.innerHTML='<button type="button" class="ph">'+title.toUpperCase()+'<small></small></button>';const b=p.firstChild,small=b.lastChild;
-    const sim=v=>{setOn(k,v);small.textContent=v?'❚❚ simulated · tap to pause':'▶ tap to simulate play'};sim(true);b.onclick=()=>sim(!isOn);ctl={state:()=>isOn?1:2,play:()=>sim(true),pause:()=>sim(false)}}
-  else{p.innerHTML='<div></div>';const el=p.firstChild,plain=()=>{if(media===k)p.innerHTML='<iframe title="'+title+'" src="'+src+(k==='yt'?'?autoplay=1':'')+'" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>'};
+    let at=k==='yt'?ytPos:0,from=0;const time=()=>at+(from?(performance.now()-from)/1000:0),mmss=t=>(t/60|0)+':'+String(t%60|0).padStart(2,'0');
+    const sim=v=>{at=time();from=v?performance.now():0;setOn(k,v);small.textContent=(v?'❚❚ simulated · tap to pause':'▶ tap to simulate play')+(k==='yt'?' · from '+mmss(at):'')};sim(true);b.onclick=()=>sim(!isOn);ctl={state:()=>isOn?1:2,pos:k==='yt'?time:null,play:()=>sim(true),pause:()=>sim(false)}}
+  else{p.innerHTML='<div></div>';const el=p.firstChild,plain=()=>{if(media===k)p.innerHTML='<iframe title="'+title+'" src="'+src+(k==='yt'?'?autoplay=1&start='+Math.floor(ytPos):'')+'" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>'};
     if(k==='yt')api('https://www.youtube.com/iframe_api',ok=>window.onYouTubeIframeAPIReady=ok).then(()=>{if(media!==k||!el.isConnected)return;
-        const y=new YT.Player(el,{videoId:'fq28PksHXZc',host:'https://www.youtube-nocookie.com',width:'100%',height:'200',playerVars:{autoplay:1,playsinline:1,rel:0},events:{
+        const y=new YT.Player(el,{videoId:'fq28PksHXZc',host:'https://www.youtube-nocookie.com',width:'100%',height:'200',playerVars:{autoplay:1,playsinline:1,rel:0,start:Math.floor(ytPos)},events:{
           onReady:()=>{if(media!==k)return;if(tt.speed===33)y.setPlaybackRate(.75);y.playVideo()},onStateChange:e=>setOn(k,e.data===1||e.data===3&&isOn)}});
-        ctl={state:()=>y.getPlayerState?.(),play:()=>y.playVideo?.(),pause:()=>y.pauseVideo?.(),rate:r=>y.setPlaybackRate?.(r),kill:()=>y.destroy?.()}},plain);
+        ctl={state:()=>y.getPlayerState?.(),pos:()=>y.getCurrentTime?.(),play:()=>y.playVideo?.(),pause:()=>y.pauseVideo?.(),rate:r=>y.setPlaybackRate?.(r),kill:()=>y.destroy?.()}},plain);
     else api('https://open.spotify.com/embed/iframe-api/v1',ok=>window.onSpotifyIframeApiReady=ok).then(IF=>{if(media!==k||!el.isConnected)return;
         IF.createController(el,{uri:'spotify:artist:5SjJtnqcr2h1sGocLdOObR',width:'100%',height:80},c=>{if(media!==k){c.destroy?.();return}
           c.addListener('ready',()=>{if(media===k)c.play()});c.addListener('playback_update',e=>setOn(k,!e.data.isPaused));ctl={play:()=>c.resume(),pause:()=>c.pause(),kill:()=>c.destroy?.()}})},plain)}
@@ -871,7 +875,14 @@ let typing=false;
   addEventListener('wheel',()=>{if(typing)i.blur()},{passive:true});
   $('mailgo').addEventListener('pointerdown',e=>e.preventDefault())}
 // Newsletter: noch kein Dienst angeschlossen, nichts wird gesendet
-$('mail').onsubmit=e=>{e.preventDefault();const i=$('email');$('mailmsg').textContent=!i.value.trim()||!i.checkValidity()?'check your email':'not open yet, soon'};
+// Adresse sauber halten: keine Leerzeichen oder unsichtbaren Zeichen, und nur eine vollständige Adresse gilt
+const cleanMail=v=>v.replace(/[\s\u200B-\u200D\u2060\uFEFF<>()\[\],;:"'\\]+/g,'').replace(/^mailto/i,'').replace(/^\.+|\.+$/g,''),
+  MAILRE=/^[a-z0-9!#$%&*+\/=?^_`{|}~'-]+(\.[a-z0-9!#$%&*+\/=?^_`{|}~'-]+)*@([\p{L}\p{N}]([\p{L}\p{N}-]*[\p{L}\p{N}])?\.)+(\p{L}{2,}|xn--[a-z0-9-]+)$/iu;
+{const i=$('email');
+  i.addEventListener('beforeinput',e=>{if(e.data&&/^\s+$/.test(e.data))e.preventDefault()});
+  i.addEventListener('input',()=>{if(/\s/.test(i.value))i.value=i.value.replace(/\s+/g,'')});
+  i.addEventListener('change',()=>i.value=cleanMail(i.value))}
+$('mail').onsubmit=e=>{e.preventDefault();const i=$('email');i.value=cleanMail(i.value);$('mailmsg').textContent=MAILRE.test(i.value)?'not open yet, soon':'check your email'};
 $('again').onclick=()=>{go(0,true)};
 $('legalgo').onclick=()=>$('legal').showModal();
 // ---------- Klick-Geister und 8-Bit-Kling ----------
