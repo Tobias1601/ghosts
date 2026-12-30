@@ -12,6 +12,11 @@ canvas#c{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;displ
 header{position:fixed;left:var(--pad);right:var(--pad);top:0;display:flex;justify-content:space-between;padding:18px 0 14px;border-bottom:1px solid currentColor;font-size:13px;letter-spacing:.18em;z-index:3}
 header nav{display:flex;gap:clamp(10px,2.4vw,30px)}header button{font:inherit;letter-spacing:inherit;color:inherit;background:none;border:0;cursor:pointer;opacity:.55}header button.on{opacity:1;text-decoration:underline;text-underline-offset:6px}header button:disabled{opacity:.25;cursor:default}
 header.lit{color:#09070a}
+#deck[hidden]{display:none}#deck{position:fixed;inset:0;pointer-events:none;z-index:2;color:#09070a}#deck>*{position:absolute;pointer-events:auto;box-sizing:border-box}
+#platter{border-radius:50%;touch-action:pan-y;cursor:grab!important}#platter.held{cursor:grabbing!important}
+#deck button{font:13px GVCR,monospace;color:inherit;background:transparent;border:1px solid #09070a;padding:0;cursor:pointer}
+#deck button.on{background:#09070a;color:#d8d6d2}#dkplay{font-size:15px!important}
+
 header button,#logo{padding:4px 7px!important;margin:-4px -7px}
 @media(hover:hover){header nav button:hover,header nav button:focus-visible,#logo:hover{opacity:1;background:#e1dddc;color:#09070a}
 header.lit nav button:hover,header.lit nav button:focus-visible,header.lit #logo:hover{background:#09070a;color:#e1dddc}}
@@ -30,7 +35,8 @@ header.lit nav button:hover,header.lit nav button:focus-visible,header.lit #logo
 .row button.pl{font:inherit;font-size:11px;letter-spacing:.14em;color:#09070a;background:none;border:0;border-left:1px solid #09070a;width:96px;cursor:pointer}
 .row button.pl.on{background:#09070a;color:#d8d6d2}
 #player{position:absolute;left:0;bottom:100%;width:100%;margin-bottom:8px}#player[hidden]{display:none}
-#player iframe,#player .ph{display:block;width:100%;border:0;background:#09070a}#player.sp iframe,#player.sp .ph{height:80px}#player.yt{width:min(62%,300px);min-width:220px;left:auto;right:0}#player.yt iframe,#player.yt .ph{aspect-ratio:16/9;height:auto}
+#player iframe,#player .ph{display:block;width:100%;border:0;background:#09070a}#player.sp iframe,#player.sp .ph{height:80px}#player.yt{width:min(100%,356px);left:auto;right:0}#player.yt iframe,#player.yt .ph{height:200px}button.ph{font:inherit;cursor:pointer;width:100%}
+@media(max-width:800px){#music.open h2{visibility:hidden}#music.open #player{position:fixed;top:54px;bottom:auto;margin:0;left:var(--pad);right:var(--pad);width:auto}#music.open #player.yt{left:var(--pad);margin:0 auto}}
 #player .ph{color:#d8d6d2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;letter-spacing:.1em}.ph small{font:inherit;font-size:10px;opacity:.6}
 #nowp{position:fixed;top:50px;right:var(--pad);z-index:6;font:inherit;font-size:11px;letter-spacing:.12em;padding:4px 8px;background:#09070a;color:#d8d6d2;border:1px solid #57535a}#nowp[hidden]{display:none}
 @media(min-width:801px){#tiles{width:38%}#music h2,#play h2{font-size:min(12vw,18vh)}}
@@ -95,7 +101,7 @@ dialog{margin:auto;background:#09070a;color:#ece9e4;border:2px solid #ece9e4;fon
 <header><span id="logo">GHOSTS</span><nav aria-label="Sections"><button type="button" data-go="0" class="on">START</button><button type="button" data-go="1">MEDIA</button><button type="button" data-go="2">PLAY</button><button type="button" data-go="3">TOOLS</button><button type="button" data-go="4">NEWS</button></nav></header>
 <h1 id="title">GHOSTS</h1>
 <div id="hint">SCROLL TO ENTER ▾</div>
-<button type="button" id="nowp" hidden>♪ STOP</button><section id="music" aria-label="Media"><h2>MEDIA</h2><div id="tiles"><div id="player" hidden></div>
+<div id="deck" aria-label="Turntable" hidden><div id="platter" title="hold to stop, drag to spin"></div><button type="button" id="dkplay" aria-label="Play or pause the record">▶</button><button type="button" id="dk33" aria-pressed="false">33</button><button type="button" id="dk45" aria-pressed="true" class="on">45</button></div><button type="button" id="nowp" hidden>♪ STOP</button><section id="music" aria-label="Media"><h2>MEDIA</h2><div id="tiles"><div id="player" hidden></div>
 <div class="row"><a href="https://open.spotify.com/artist/5SjJtnqcr2h1sGocLdOObR" target="_blank" rel="noopener"><i>A1</i>SPOTIFY<small>ALL TRACKS →</small></a><button type="button" class="pl" data-pl="sp">▶ PLAY</button></div>
 <div class="row"><a href="https://www.youtube.com/@ghostsmakemusic" target="_blank" rel="noopener"><i>A2</i>YOUTUBE<small>CHANNEL →</small></a><button type="button" class="pl" data-pl="yt">▶ AMBIENT</button></div>
 <a href="https://www.instagram.com/ghostsmakemusic/" target="_blank" rel="noopener"><i>B1</i>INSTAGRAM<small>REELS →</small></a>
@@ -278,16 +284,53 @@ function mini(cx,by,cp,t,al,rim,shut,calm){const sp=clamp((t-spin)/.7),flip=sp<1
   g.fillStyle=rim||DARK;for(const c of cells)g.fillRect((c.i-COLS/2)*cp-cp,c.j*cp-cp,cp*3,cp*3);
   for(const c of cells){g.fillStyle=eye(c)?DARK:TONES[c.t];g.fillRect((c.i-COLS/2)*cp,c.j*cp,cp+.6,cp+.6)}
   g.restore()}
+// ---------- Plattenspieler ----------
+// dreht sich von selbst; die Nadel kommt erst, wenn im Spotify- oder YouTube-Player wirklich etwas läuft
+let deckGeo=null;
+const tt={on:true,held:false,rate:1,speed:45,last:0,since:0};
+const playing=()=>!!media&&isOn;
+function ttStep(){const now=performance.now()/1000,dt=Math.min(.5,tt.last?now-tt.last:0);tt.last=now;
+  const goal=tt.held||!tt.on?0:(tt.speed===45?1:.74);tt.rate+=(goal-tt.rate)*(1-Math.exp(-dt*(goal?3.5:7)));if(!goal&&tt.rate<.02)tt.rate=0}
+function ttUI(){const p=$('dkplay');p.textContent=tt.on?'❚❚':'▶';
+  for(const n of [33,45]){const b=$('dk'+n);b.classList.toggle('on',tt.speed===n);b.setAttribute('aria-pressed',tt.speed===n)}}
+// die Tasten am Spieler steuern auch den laufenden Player
+$('dkplay').onclick=()=>{tt.on=!tt.on;ttUI();if(media&&ctl){if(!tt.on){resume=isOn;ctl.pause()}else if(resume)ctl.play()}};
+for(const n of [33,45])$('dk'+n).onclick=()=>{tt.speed=n;ttUI();if(ctl&&ctl.rate)ctl.rate(n===45?1:.75)};
+ttUI();
+// Hand auf der Platte: halten stoppt (auch die Musik), ziehen dreht sie
+{const pl=$('platter');let last=0,was=false;
+  const ang=e=>{const b=pl.getBoundingClientRect();return Math.atan2(e.clientY-b.top-b.height/2,e.clientX-b.left-b.width/2)};
+  pl.onpointerdown=e=>{e.preventDefault();pl.setPointerCapture(e.pointerId);pl.classList.add('held');tt.held=true;last=ang(e);was=isOn;if(was&&ctl)ctl.pause()};
+  pl.onpointermove=e=>{if(!tt.held)return;const a=ang(e);let da=a-last;da-=Math.round(da/6.283185)*6.283185;last=a;spinX+=da};
+  const up=()=>{if(!tt.held)return;tt.held=false;pl.classList.remove('held');if(was&&ctl&&tt.on)ctl.play();was=false};
+  pl.onpointerup=pl.onpointercancel=pl.onlostpointercapture=up}
+// Elemente auf die gemalte Platte legen
+let deckKey='';
+function deckPlace(){const d=$('deck'),show=!!deckGeo&&Math.abs(shown-1)<.08;d.hidden=!show;if(!show){if(tt.held)$('platter').onpointerup()}
+  else{const {x,y,r}=deckGeo,k=[x|0,y|0,r|0].join();if(k!==deckKey){deckKey=k;const put=(id,l,t,w,h)=>Object.assign($(id).style,{left:l+'px',top:t+'px',width:w+'px',height:h+'px'}),
+      wide=innerWidth>800,s=wide?34:30,L=Math.max(8,x-r*1.08),R=Math.min(innerWidth-8,x+r*1.08),B=y+r*1.02;
+      put('platter',x-r,y-r,r*2,r*2);put('dkplay',L,B-s,s+6,s);
+      put('dk45',R-s,B-s,s,s);put('dk33',R-s*2-4,B-s,s,s);
+      }}
+  $('nowp').hidden=!media}
 let skin=-1,skinOld=-1,skinMix=1,track=-1,spinX=0,spinV=0,needle=.86;
-const NEEDLE=[.88,.76,.62,.5],GROOVE=['01','<>/\\','#%&$','*+=?'].map(set=>[...set].map(c=>Math.max(0,GL.indexOf(c))));
+const GROOVE=['01','<>/\\','#%&$','*+=?'].map(set=>[...set].map(c=>Math.max(0,GL.indexOf(c))));
 document.querySelectorAll('#tiles>.row,#tiles>a').forEach((el,i)=>{const on=()=>track=i,off=()=>{if(track===i)track=-1};
   el.addEventListener('pointerenter',on);el.addEventListener('pointerleave',off);el.addEventListener('pointercancel',off);el.addEventListener('focusin',on);el.addEventListener('focusout',off)});
-function deckStep(dt){if(track!==skin){skinOld=skin;skin=track;skinMix=0}skinMix=Math.min(1,skinMix+dt*2.2);spinV+=((track>=0?.35:media?.2:0)-spinV)*.03;if(!still)spinX+=spinV*dt;
-  const rest=still?.84:.86-.3*((performance.now()/90000)%1);needle+=((track>=0?NEEDLE[track]:rest)-needle)*(1-Math.exp(-dt*2.6))}
+function deckStep(dt){const live=playing(),cur2=live?(media==='sp'?0:1):-1,want=track>=0?track:cur2;
+  if(want!==skin){skinOld=skin;skin=want;skinMix=0}skinMix=Math.min(1,skinMix+dt*2.2);
+  if(!still&&!tt.held)spinX+=(live?1.1:.55)*tt.rate*dt;
+  if(live)tt.since+=dt*tt.rate;else tt.since=0;
+  // die Nadel: neben der Platte, solange nichts läuft; sonst in der Rille des Stücks und langsam nach innen
+  const goal=live?(media==='sp'?.88:.7)-Math.min(.12,tt.since/900):1.13;needle+=(goal-needle)*(1-Math.exp(-dt*2.6))}
 // q = 0: ruhige Platte. q → 1: sie dreht hoch, wird zum Strudel, das Loch verschluckt alles
+let fitY=0,fitR=0;
 function record(a,t,q){const wide=W>800,go=ease(clamp(q/.35)),grow=ease(clamp((q-.08)/.5)),open=ease(clamp((q-.22)/.36)),diag=Math.hypot(W,H);
-  const cx=lerp(wide?W*.69:W/2,W/2,go),cy=lerp(wide?H*.575:H*.465,H/2,go),R0=(wide?Math.min(W*.27,H*.37):Math.min(W*.43,H*.225))*(.7+.3*a),Rm=lerp(R0,diag*.8,grow*grow),c=Math.max(8,R0/19)*(Rm/R0),inner=lerp(.34,.72,open),rot=(still?0:t*.55)+spinX+q*q*22;
-  for(let r=Rm,n=0;r>Rm*inner-c*.5&&n<19;r-=c,n++){if(r-c>diag*.62)continue;const N=Math.floor(6.283*r/c),tw=q*7*(1-r/Rm);for(let i=0;i<N;i++){const an=i/N*6.283+rot+tw,shine=Math.cos(2*(an+.6)),rw=track>=0&&!still&&q===0?r*(1+Math.sin(r*.05*(track+1)-t*3)*.007):r;let x=cx+Math.cos(an)*rw,y=cy+Math.sin(an)*rw;
+  let y0=wide?H*.575:H*.465,r0=wide?Math.min(W*.27,H*.37):Math.min(W*.43,H*.225);
+  if(!wide&&media){const top=$('player').getBoundingClientRect().bottom+12,bot=$('tiles').getBoundingClientRect().top-10;r0=Math.min(r0,(bot-top)/2.1);y0=(top+bot)/2}
+  if(wide||!fitR){fitY=y0;fitR=r0}else{fitY+=(y0-fitY)*.14;fitR+=(r0-fitR)*.14}
+  const cx=lerp(wide?W*.69:W/2,W/2,go),cy=lerp(fitY,H/2,go),R0=fitR*(.7+.3*a),Rm=lerp(R0,diag*.8,grow*grow),c=Math.max(8,R0/19)*(Rm/R0),inner=lerp(.34,.72,open),rot=spinX+q*q*22;
+  for(let r=Rm,n=0;r>Rm*inner-c*.5&&n<19;r-=c,n++){if(r-c>diag*.62)continue;const N=Math.floor(6.283*r/c),tw=q*7*(1-r/Rm);for(let i=0;i<N;i++){const an=i/N*6.283+rot+tw,shine=Math.cos(2*(an+.6)),rw=skin>=0&&!still&&q===0?r*(1+Math.sin(r*.05*(skin+1)-t*3)*.007):r;let x=cx+Math.cos(an)*rw,y=cy+Math.sin(an)*rw;
       if(x<-c||y<-c||x>W+c||y>H+c||(q===0&&shine>.93&&n%2))continue;let ch=(i*7+n*3+(n===0?0:(t*(1.5+q*16)+i*.13)|0))%GL.length;{const k=n/19<skinMix?skin:skinOld;if(k>=0){const G=GROOVE[k];ch=G[(i+n)%G.length]}}
       const o=shove(x,y);if(o){x+=o[0];y+=o[1]}
       g.drawImage(glyph(ch,n===0||n%4===2?DARK:shine>.6?'#86828a':'#2b282f'),x-c*.62,y-c*.62,c*1.24,c*1.24)}}
@@ -299,14 +342,13 @@ function record(a,t,q){const wide=W>800,go=ease(clamp(q/.35)),grow=ease(clamp((q
   const arm=1-clamp(q*5);if(arm>0){const lift=(1-arm)*H,z=Math.max(4,c*.5),px=cx+Rm*.93,py=cy-Rm*.78-lift,an=-.35,
       tx=cx+Math.cos(an)*Rm*needle,ty=cy+Math.sin(an)*Rm*needle-lift;
     g.fillStyle=g.strokeStyle=DARK;g.lineWidth=z;g.beginPath();g.moveTo(px,py);g.lineTo(tx,ty);g.stroke();g.fillRect(px-z*2,py-z*2,z*4,z*4);g.fillRect(tx-z,ty-z,z*2.4,z*2);
-    deckBits(cx,cy,Rm,rot,arm)}}
+    deckBits(cx,cy,Rm,rot,arm);
+    if(q===0&&a>.95){const m=g.getTransform();deckGeo={x:(m.a*cx+m.c*cy+m.e)/D,y:(m.b*cx+m.d*cy+m.f)/D,r:R0*m.a/D}}}}
 // dezente Details vom Plattenspieler: Stroboskop-Punkte, Seite, Drehzahl, Pitch
 function deckBits(cx,cy,R,rot,al){g.save();g.globalAlpha=al*.75;g.fillStyle=DARK;g.strokeStyle=DARK;g.lineWidth=1;
   for(let i=0;i<64;i++){const an=i/64*6.283+rot,d=i%4?2:3;g.fillRect(cx+Math.cos(an)*R*1.055-d/2,cy+Math.sin(an)*R*1.055-d/2,d,d)}
-  const f=Math.max(9,R*.068),L=cx-R*1.03,Rr=cx+R*1.03,T=cy-R*.96,B=cy+R*.98,fast=track>=0;g.font=f+'px GVCR,monospace';g.textBaseline='middle';g.textAlign='left';
-  g.fillText('SIDE '+(track>=2?'B':'A'),L,T);if(track>=0)g.fillText(['A1','A2','B1','B2'][track],L,T+f*1.3);
-  const bw=f*1.9;[['33',!fast],['45',fast]].forEach(([n,on],i)=>{const x=L+i*(bw+3);g.fillStyle=DARK;if(on){g.fillRect(x,B-f*.8,bw,f*1.6);g.fillStyle=LITE}else g.strokeRect(x+.5,B-f*.8+.5,bw,f*1.6);g.textAlign='center';g.fillText(n,x+bw/2,B+1)});
-  g.fillStyle=DARK;const h=R*.3,y0=B-h+f*.8,k=y0+h*(fast?.2:.5);g.fillRect(Rr-1,y0,1,h);for(let i=0;i<=4;i++)g.fillRect(Rr-5,y0+i*h/4,4,1);g.fillRect(Rr-6,k-2,12,5);
+  const f=Math.max(9,R*.068),L=cx-R*1.03,T=cy-R*.96;g.font=f+'px GVCR,monospace';g.textBaseline='middle';g.textAlign='left';
+  g.fillText('SIDE '+(skin>=2?'B':'A'),L,T);if(skin>=0)g.fillText(['A1','A2','B1','B2'][skin],L,T+f*1.3);
   g.restore()}
 function world(a,k,t,q=0,dx=0,dy=0){g.fillStyle=LITE;g.fillRect(0,0,W,H);if(a<.01)return;
   const wide=W>800,cx=wide?W*.69:W/2,cy=wide?H*.575:H*.465;g.save();g.translate(cx+dx,cy+dy);g.scale(a,a);g.translate(-cx,-cy);record(a,t,q);g.restore()}
@@ -574,7 +616,7 @@ function playGhost(t,a,fade=1,noGhost){const cy=stage.top+stage.h/2,cp=Math.max(
   notes.forEach((n,i)=>{const an=i/notes.length*6.283+t*.45,rx=Math.min(W/2-24,ROWS*cp*1.35),ry=Math.min(stage.h*.46,ROWS*cp*.62);g.globalAlpha=a*fade*(.55+.45*Math.sin(an));g.fillText(n,x+Math.cos(an)*rx,y+Math.sin(an)*ry)});g.globalAlpha=1}
 function drawPlay(u,t){ // u: 0 = gerade angekommen im Dunkeln, 1 = fertig
   g.fillStyle=DARK;g.fillRect(0,0,W,H);sky(still?0:t);
-  if(u<1){const s0=Math.max(13,Math.min(24,W*.04)),q0=.58,hole=Math.hypot(W,H)*.8*.72,cc=Math.max(10,Math.min(34,hole*.09)),rot=(still?0:t*.55)+spinX+q0*q0*22,ring=[];
+  if(u<1){const s0=Math.max(13,Math.min(24,W*.04)),q0=.58,hole=Math.hypot(W,H)*.8*.72,cc=Math.max(10,Math.min(34,hole*.09)),rot=spinX+q0*q0*22,ring=[];
     // genau die Zeichen, die gerade in den Kreisen laufen
     for(let k=0;k<3;k++){const r=hole*(1-((q0*2.6+k/3)%1)),N=Math.min(60,Math.floor(6.283*r/(cc*1.3)));for(let i=0;i<N;i++)ring.push({a:i/N*6.283-rot*(1+k*.3),r,k,i})}
     const used=new Map(),n=targets.length;for(let i=0;i<n;i++){let j=Math.floor(i*ring.length/n);if(ring[j]&&!used.has(j))used.set(j,i)}
@@ -643,10 +685,25 @@ const PL={sp:['Spotify Player','https://open.spotify.com/embed/artist/5SjJtnqcr2
 let media='';
 // in der Claude-Vorschau sind fremde Player gesperrt: dort steht ein Platzhalter gleicher Größe
 const preview=!location.hostname||/claude|anthropic/.test(location.hostname);
-function stopMedia(){if(!media)return;media='';$('player').innerHTML='';$('player').hidden=true;$('nowp').hidden=true;plBtns.forEach(b=>{b.classList.remove('on');b.textContent=b.dataset.l})}
-function openMedia(k){const same=media===k;stopMedia();if(same)return;drStop();drawStop();arpStop();release(.3);media=k;
+// ctl: Fernbedienung des offenen Players, isOn: läuft gerade wirklich
+let ctl=null,isOn=false,resume=false;
+const APIS={};
+function api(src,ready){return APIS[src]||=new Promise((ok,no)=>{ready(ok);const t=document.createElement('script');t.src=src;t.async=true;t.onerror=()=>{delete APIS[src];no()};document.head.appendChild(t)})}
+function stopMedia(){if(!media)return;$('music').classList.remove('open');media='';isOn=false;if(ctl&&ctl.kill)ctl.kill();ctl=null;$('player').innerHTML='';$('player').hidden=true;$('nowp').hidden=true;plBtns.forEach(b=>{b.classList.remove('on');b.textContent=b.dataset.l})}
+function setOn(k,v){if(media!==k)return;isOn=v;if(v){resume=false;if(!tt.on){tt.on=true;ttUI()}}}
+function openMedia(k){const same=media===k;stopMedia();$('music').classList.toggle('open',!same);if(same)return;drStop();drawStop();arpStop();release(.3);media=k;
   const p=$('player'),[title,src]=PL[k];p.className=k;p.hidden=false;$('nowp').hidden=false;
-  p.innerHTML=preview?'<div class="ph">▶ '+title.toUpperCase()+'<small>plays on the live site</small></div>':'<iframe title="'+title+'" src="'+src+'" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+  if(preview){ // Vorschau: Platzhalter, Antippen spielt „Play“ und „Pause“ vor
+    p.innerHTML='<button type="button" class="ph">'+title.toUpperCase()+'<small></small></button>';const b=p.firstChild,small=b.lastChild;
+    const sim=v=>{setOn(k,v);small.textContent=v?'❚❚ simulated · tap to pause':'▶ tap to simulate play'};sim(true);b.onclick=()=>sim(!isOn);ctl={play:()=>sim(true),pause:()=>sim(false)}}
+  else{p.innerHTML='<div></div>';const el=p.firstChild,plain=()=>{if(media===k)p.innerHTML='<iframe title="'+title+'" src="'+src+(k==='yt'?'?autoplay=1':'')+'" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>'};
+    if(k==='yt')api('https://www.youtube.com/iframe_api',ok=>window.onYouTubeIframeAPIReady=ok).then(()=>{if(media!==k||!el.isConnected)return;
+        const y=new YT.Player(el,{videoId:'fq28PksHXZc',host:'https://www.youtube-nocookie.com',width:'100%',height:'200',playerVars:{autoplay:1,playsinline:1,rel:0},events:{
+          onReady:()=>{if(media!==k)return;if(tt.speed===33)y.setPlaybackRate(.75);y.playVideo()},onStateChange:e=>setOn(k,e.data===1||e.data===3&&isOn)}});
+        ctl={play:()=>y.playVideo?.(),pause:()=>y.pauseVideo?.(),rate:r=>y.setPlaybackRate?.(r),kill:()=>y.destroy?.()}},plain);
+    else api('https://open.spotify.com/embed/iframe-api/v1',ok=>window.onSpotifyIframeApiReady=ok).then(IF=>{if(media!==k||!el.isConnected)return;
+        IF.createController(el,{uri:'spotify:artist:5SjJtnqcr2h1sGocLdOObR',width:'100%',height:80},c=>{if(media!==k){c.destroy?.();return}
+          c.addListener('ready',()=>{if(media===k)c.play()});c.addListener('playback_update',e=>setOn(k,!e.data.isPaused));ctl={play:()=>c.resume(),pause:()=>c.pause(),kill:()=>c.destroy?.()}})},plain)}
   plBtns.forEach(b=>{const on=b.dataset.pl===k;b.classList.toggle('on',on);b.textContent=on?'■ STOP':b.dataset.l})}
 const plBtns=document.querySelectorAll('button.pl');plBtns.forEach(b=>{b.dataset.l=b.textContent;b.onclick=()=>openMedia(b.dataset.pl)});
 document.addEventListener('pointerdown',e=>{if(e.target.closest('#play button,#dcv'))stopMedia()},true);
@@ -813,7 +870,7 @@ const ART=['..#####..','.#######.','#########','#..###..#','#..###..#','########
 const cur={x:-999,y:-999,tx:-999,ty:-999,a:0,sp:0,on:false},EYE=['..###..','.#####.','#######','#######','#######','#######','#######','.#####.','..###..'];
 const eyeEl=$('eyes'),ex=eyeEl.getContext('2d');
 addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'){cur.on=false;return}if(!e.clientX&&!e.clientY)return;cur.tx=e.clientX;cur.ty=e.clientY;if(!cur.on&&cur.a<.05){cur.x=cur.tx;cur.y=cur.ty}
-  cur.on=!e.target.closest('a,button,#logo,input,iframe,dialog,#dcv,label')},{passive:true});
+  cur.on=!e.target.closest('a,button,#logo,input,iframe,dialog,#dcv,label,#platter')},{passive:true});
 addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')cur.on=false},{passive:true});
 document.documentElement.addEventListener('mouseleave',()=>cur.on=false);
 addEventListener('blur',()=>cur.on=false);
@@ -871,7 +928,7 @@ function burst(x,y,r){if(still)return;fx.style.mixBlendMode='';fx.style.display=
 function drawFx(){const d=fx.width/innerWidth;f.setTransform(d,0,0,d,0,0);f.clearRect(0,0,innerWidth,innerHeight);f.fillStyle='#ece9e4';f.textBaseline='middle';
   for(let i=bits.length-1;i>=0;i--){const b=bits[i];if((b.age+=.4)<0)continue;if(b.age>b.life){bits.splice(i,1);continue}b.draw(b.age)}
   run=bits.length?requestAnimationFrame(drawFx):0;if(!run)fx.style.display='none'}
-function chirp(){if(media)return;audio();const t=ac.currentTime+.01,o=ac.createOscillator(),v=ac.createGain();o.type='square';
+function chirp(){if(media||tt.held)return;audio();const t=ac.currentTime+.01,o=ac.createOscillator(),v=ac.createGain();o.type='square';
   const sc=MODES[gen.key.mode];let k;do{k=Math.random()*10|0}while(k===lastRoot);lastRoot=k;
   const root=67+((gen.key.tonic-7+12)%12)+sc[k%7]+12*(k/7|0),fig=[[0,7,12,19],[19,12,7,0],[0,12,7,19],[0,5,12,17]][Math.random()*4|0];
   fig.forEach((n,i)=>o.frequency.setValueAtTime(hz(root+n),t+i*.04));v.gain.setValueAtTime(.05,t);v.gain.exponentialRampToValueAtTime(.001,t+.24);o.connect(v);v.connect(master);o.start(t);o.stop(t+.26)}
@@ -889,7 +946,7 @@ function swarm(){if(still)return;fx.style.display='block';fx.style.mixBlendMode=
     add(life,a=>{const u=a/life,c=sprite3d(cp,((a*.45+sd)|0)%6);f.imageSmoothingEnabled=false;f.globalAlpha=1-clamp((u-.8)*5);
       f.drawImage(c,Math.round(x-c.width/2+Math.sin(a*.09+sd)*cp*7),Math.round(h+10-(h+H0+20)*u));f.globalAlpha=1},Math.random()*22)}
   if(!run)run=requestAnimationFrame(drawFx)}
-addEventListener('click',e=>{if(!e.detail||e.target.closest('a,button,#logo,input,iframe,dialog,#dcv,label,#player,#draw'))return;
+addEventListener('click',e=>{if(!e.detail||e.target.closest('a,button,#logo,input,iframe,dialog,#dcv,label,#player,#draw,#deck'))return;
   const n=performance.now();taps=n-lastTap<600?taps+1:1;lastTap=n;winkAt=n;winkSide=Math.random()<.5?-1:1;if(taps===5){taps=0;swarm();chirp()}});
 const POP='header button,#logo,#tiles a,#tiles button,#tlist button,#again,#mailgo';
 const pop=(el,e)=>{const r=el.getBoundingClientRect(),key=!e.clientX&&!e.clientY;burst(key?r.left+r.width/2:e.clientX,key?r.top+r.height/2:e.clientY,r)};
@@ -903,7 +960,7 @@ function loop(ms){requestAnimationFrame(loop);const dt=prev?Math.min(.1,(ms-prev
   // bei News kurz anhalten, bis der Geist draußen bzw. wieder im Brief ist
   if(!still){if(Math.abs(shown-4)<1e-4||(was<4&&shown>4)||(was>4&&shown<4))shown=4;
     if(was===4&&((goal>4&&mailT<MAIL_END)||(goal<4&&mailT>0)))shown=4}
-  mailClock(dt,goal);if(Math.abs(was-2)<=.2&&Math.abs(shown-2)>.2)leavePlay();mx+=(tmx-mx)*.06;my+=(tmy-my)*.06;cursorStep(ms/1000);deckStep(dt);draw(shown,ms/1000)}
+  mailClock(dt,goal);if(Math.abs(was-2)<=.2&&Math.abs(shown-2)>.2)leavePlay();mx+=(tmx-mx)*.06;my+=(tmy-my)*.06;cursorStep(ms/1000);ttStep();deckStep(dt);deckGeo=null;draw(shown,ms/1000);deckPlace()}
 function go(n,jump){const d=n-shown;if(jump)shown=n;else if(Math.abs(d)>1.05)shown=n-Math.sign(d);
   if(Math.abs(n-2)>.1&&ac)leavePlay();scrollTo({top:$('s'+n).offsetTop,behavior:'instant'})}
 $('logo').style.cursor='pointer';$('logo').onclick=()=>go(0);
